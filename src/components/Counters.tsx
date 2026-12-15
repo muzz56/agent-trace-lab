@@ -6,30 +6,30 @@ interface Props {
   time: number;
 }
 
+/** One dense strip of run totals, counted up to the playhead. */
 export function Counters({ trace, time }: Props) {
   const t = totalsAt(trace, time);
   const all = totalsAt(trace);
-  const items: { label: string; short: string; value: string; of?: string; tone?: string }[] = [
-    { label: 'Tokens in', short: 'Tok in', value: formatInt(t.inputTokens), of: formatInt(all.inputTokens) },
-    { label: 'Tokens out', short: 'Tok out', value: formatInt(t.outputTokens), of: formatInt(all.outputTokens) },
-    { label: 'Cost', short: 'Cost', value: formatUsd(t.costUsd), of: formatUsd(all.costUsd) },
-    { label: 'Model turns', short: 'Turns', value: String(t.modelCalls), of: String(all.modelCalls) },
-    { label: 'Tool calls', short: 'Tools', value: String(t.toolCalls), of: String(all.toolCalls) },
-    { label: 'Retries', short: 'Retries', value: String(t.retries), tone: t.retries ? 'text-sky-300' : undefined },
-    { label: 'Errors', short: 'Errors', value: String(t.errors), tone: t.errors ? 'text-red-300' : undefined },
-    { label: 'Guardrails', short: 'Guards', value: String(t.blocked), tone: t.blocked ? 'text-amber-300' : undefined },
+  const items: { label: string; value: string; total?: string; tone?: string }[] = [
+    { label: 'Tokens in', value: formatInt(t.inputTokens), total: formatInt(all.inputTokens) },
+    { label: 'Tokens out', value: formatInt(t.outputTokens), total: formatInt(all.outputTokens) },
+    { label: 'Cost', value: formatUsd(t.costUsd), total: formatUsd(all.costUsd) },
+    { label: 'Turns', value: String(t.modelCalls), total: String(all.modelCalls) },
+    { label: 'Tool calls', value: String(t.toolCalls), total: String(all.toolCalls) },
+    { label: 'Retries', value: String(t.retries), tone: t.retries ? 'text-cat-retry' : undefined },
+    { label: 'Errors', value: String(t.errors), tone: t.errors ? 'text-danger' : undefined },
+    { label: 'Guardrails', value: String(t.blocked), tone: t.blocked ? 'text-cat-guardrail' : undefined },
   ];
   return (
-    <dl className="grid grid-cols-4 gap-1.5 sm:gap-2" aria-label="Run totals at the playhead">
+    <dl
+      aria-label="Run totals at the playhead"
+      className="grid grid-cols-4 border-y border-line sm:grid-cols-8 [&>div:nth-child(4n)]:border-r-0 sm:[&>div:nth-child(4n)]:border-r sm:[&>div:last-child]:border-r-0 [&>div:nth-child(-n+4)]:border-b sm:[&>div:nth-child(-n+4)]:border-b-0"
+    >
       {items.map((it) => (
-        <div key={it.label} className="min-w-0 rounded-lg border border-indigo-500/15 bg-indigo-950/40 px-2 py-1.5 sm:px-3 sm:py-2">
-          <dt className="truncate text-[10px] uppercase tracking-wide text-indigo-200/60 sm:text-[11px]">
-            <span className="sm:hidden" aria-hidden="true">{it.short}</span>
-            <span className="sr-only sm:not-sr-only">{it.label}</span>
-          </dt>
-          <dd className={`truncate font-mono text-[13px] tabular-nums sm:text-sm ${it.tone ?? 'text-indigo-50'}`}>
+        <div key={it.label} className="min-w-0 border-r border-line px-3 py-2" title={it.total ? `${it.label}: ${it.value} of ${it.total}` : undefined}>
+          <dt className="truncate text-2xs text-fg-3">{it.label}</dt>
+          <dd className={`truncate font-mono text-[13px] font-medium tabular-nums ${it.tone ?? 'text-fg'}`}>
             {it.value}
-            {it.of && <span className="hidden text-indigo-300/50 sm:inline"> / {it.of}</span>}
           </dd>
         </div>
       ))}

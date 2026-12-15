@@ -1,149 +1,200 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, type KeyboardEvent } from 'react';
 import type { Trace } from '../trace/schema';
-import { buildRows, formatMs, phaseAt, spanEnd } from '../trace/metrics';
-import { KIND_LABEL, KIND_STYLE, spanLabel, statusBadge } from './kinds';
+import { formatMs, phaseAt, spanEnd, type Row } from '../trace/metrics';
+import { ticks as computeTicks, type View } from '../trace/axis';
+import { useWidth } from '../hooks/useWidth';
+import { CAT_BG, CAT_ICON, CAT_LABEL, CAT_TEXT, KIND_LABEL, categoryOf, statusText } from './kinds';
+import { Ruler } from './Ruler';
 
 interface Props {
   trace: Trace;
+  rows: Row[];
   duration: number;
   time: number;
+  view: View;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  onSeek: (t: number) => void;
+  onScrub: () => void;
 }
 
-function niceTicks(duration: number): number[] {
-  const steps = [100, 200, 250, 500, 1000, 2000, 2500, 5000, 10_000, 15_000, 20_000, 30_000, 60_000];
-  const step = steps.find((s) => duration / s <= 6) ?? 60_000;
-  const ticks: number[] = [];
-  for (let t = 0; t <= duration; t += step) ticks.push(t);
-  return ticks;
-}
+const LABEL_W = 272;
 
-export function Waterfall({ trace, duration, time, selectedId, onSelect }: Props) {
-  const rows = useMemo(() => buildRows(trace), [trace]);
-  const ticks = useMemo(() => niceTicks(duration), [duration]);
-  const pct = (ms: number) => `${Math.min(100, (ms / duration) * 100)}%`;
-  const playheadLeft = pct(time);
+export function Waterfall({ trace, rows, duration, time, view, selectedId, onSelect, onSeek, onScrub }: Props) {
+  const [trackRef, trackW] = useWidth<HTMLDivElement>();
+  const listRef = useRef<HTMLOListElement>(null);
+  const span = view.end - view.start;
+  const pct = (t: number) => ((t - view.start) / span) * 100;
+  const { ticks } = useMemo(() => computeTicks(view, trackW || 600), [view, trackW]);
   const spanById = useMemo(() => new Map(trace.spans.map((s) => [s.id, s])), [trace]);
 
+  // Keep the selected row in view when it changes from the keyboard (j/k) or the palette.
+  // Only after the user has done something: a deep link or the default selection
+  // must not jump the page past the header on a phone.
+  useEffect(() => {
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+    const el = listRef.current?.querySelector<HTMLElement>(`[data-span="${CSS.escape(selectedId ?? '')}"]`);
+    el?.scrollIntoView({ block: 'nearest' });
+  }, [selectedId]);
+
+  const onRowKey = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const move = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+    if (!move) return;
+    e.preventDefault();
+    const next = rows[Math.max(0, Math.min(rows.length - 1, index + move))];
+    onSelect(next.span.id);
+    listRef.current?.querySelector<HTMLElement>(`[data-span="${CSS.escape(next.span.id)}"]`)?.focus();
+  };
+
+  const playheadIn = time >= view.start && time <= view.end;
+
   return (
-    <div className="rounded-xl border border-indigo-500/20 bg-indigo-950/30">
-      {/* Time axis */}
-      <div className="hidden border-b border-indigo-500/15 px-3 py-2 sm:grid sm:grid-cols-[15rem_1fr] xl:grid-cols-[18rem_1fr] sm:gap-3">
-        <div className="text-xs font-medium text-indigo-200/70">Span</div>
-        <div className="relative h-4" aria-hidden="true">
-          {ticks.map((t, i) => (
-            <span
-              key={t}
-              className={`absolute font-mono text-[10px] text-indigo-200/60 ${
-                i === 0 ? '' : t / duration > 0.94 ? '-translate-x-full' : '-translate-x-1/2'
-              }`}
-              style={{ left: pct(t) }}
-            >
-              {formatMs(t)}
-            </span>
-          ))}
+    <div className="relative">
+      {/* Header: column title + ruler */}
+      <div className="sticky top-0 z-10 flex items-end border-b border-line bg-surface px-3">
+        <div className="hidden shrink-0 pr-3 pb-1.5 text-2xs font-medium text-fg-3 sm:block" style={{ width: LABEL_W }}>
+          Span <span className="font-mono">({rows.length})</span>
+        </div>
+        <div ref={trackRef} className="min-w-0 flex-1">
+          <Ruler view={view} width={trackW} duration={duration} time={time} onSeek={onSeek} onScrub={onScrub} />
         </div>
       </div>
 
-      <ol className="divide-y divide-indigo-500/10" aria-label={`Spans in ${trace.title}`}>
-        {rows.map(({ span, depth }) => {
-          const phase = phaseAt(span, time);
-          const style = KIND_STYLE[span.kind];
-          const badge = statusBadge(span);
-          const selected = span.id === selectedId;
-          const shownFraction =
-            phase === 'pending' ? 0 : phase === 'done' ? 1 : (time - span.startMs) / Math.max(1, span.durationMs);
-          const retryOf = span.retryOf ? spanById.get(span.retryOf) : undefined;
-          const statusClass =
-            phase === 'done' && span.status === 'error'
-              ? 'bar-error'
-              : phase === 'done' && span.status === 'blocked'
-                ? 'bar-blocked'
-                : style.bar;
-          const descr = [
-            KIND_LABEL[span.kind],
-            spanLabel(span),
-            span.note,
-            `starts at ${formatMs(span.startMs)}`,
-            `takes ${formatMs(span.durationMs)}`,
-            span.status !== 'ok' ? `status ${span.status}` : null,
-            phase === 'pending' ? 'not reached yet' : phase === 'running' ? 'running' : null,
-          ]
-            .filter(Boolean)
-            .join(', ');
+      <div className="relative">
+        {/* Gridlines and playhead across all rows (desktop column layout) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-3 hidden overflow-hidden sm:block"
+          style={{ left: LABEL_W + 12 }}
+        >
+          {ticks
+            .filter((t) => t.major)
+            .map((t) => (
+              <span key={t.t} className="absolute inset-y-0 w-px bg-[var(--grid)]" style={{ left: `${pct(t.t)}%` }} />
+            ))}
+          {playheadIn && <span className="absolute inset-y-0 z-[1] w-px bg-brand-line" style={{ left: `${pct(time)}%` }} />}
+        </div>
 
-          return (
-            <li key={span.id}>
-              <button
-                type="button"
-                onClick={() => onSelect(span.id)}
-                aria-pressed={selected}
-                aria-label={descr}
-                className={`group grid w-full grid-cols-1 gap-1.5 px-3 py-2 text-left transition-colors sm:grid-cols-[15rem_1fr] xl:grid-cols-[18rem_1fr] sm:items-center sm:gap-3 ${
-                  selected ? 'bg-indigo-500/20' : 'hover:bg-indigo-500/10'
-                } ${phase === 'pending' ? 'opacity-50' : ''}`}
-              >
-                <span className="flex min-w-0 items-center gap-2" style={{ paddingLeft: `${Math.min(depth, 4) * 14}px` }}>
-                  {depth > 0 && <span aria-hidden="true" className="h-4 w-2 shrink-0 border-b border-l border-indigo-400/30" />}
-                  <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${style.dot}`} />
-                  <span className="min-w-0">
-                    <span className="flex items-center gap-1.5">
-                      <span className="truncate font-mono text-[13px] text-indigo-50">{span.name}</span>
-                      {badge && (
-                        <span className={`shrink-0 rounded px-1.5 py-px text-[10px] font-semibold ring-1 ${badge.className}`}>
-                          {badge.label}
-                        </span>
-                      )}
+        <ol ref={listRef} aria-label={`Spans in ${trace.title}`} className="relative">
+          {rows.map(({ span: s, depth }, index) => {
+            const phase = phaseAt(s, time);
+            const cat = categoryOf(s);
+            const Icon = CAT_ICON[cat];
+            const selected = s.id === selectedId;
+            const status = statusText(s);
+            const retryOf = s.retryOf ? spanById.get(s.retryOf) : undefined;
+            const shown = phase === 'pending' ? 0 : phase === 'done' ? 1 : (time - s.startMs) / Math.max(1, s.durationMs);
+            const left = pct(s.startMs);
+            const width = (s.durationMs / span) * 100;
+            const end = pct(spanEnd(s));
+            const labelPos: 'right' | 'left' | 'inside' = end < 86 ? 'right' : left > 14 ? 'left' : 'inside';
+            const hatched = phase === 'done' && (s.status === 'error' || s.status === 'blocked');
+            const sub = [s.server, retryOf ? `retry of ${retryOf.id}` : null, s.note].filter(Boolean).join(' · ');
+            const descr = [
+              KIND_LABEL[s.kind],
+              s.server ? `${s.server} ${s.name}` : s.name,
+              status,
+              s.note,
+              `starts ${formatMs(s.startMs)}, takes ${formatMs(s.durationMs)}`,
+              phase === 'pending' ? 'not reached yet' : phase === 'running' ? 'running' : null,
+            ]
+              .filter(Boolean)
+              .join(', ');
+
+            return (
+              <li key={s.id}>
+                <button
+                  type="button"
+                  data-span={s.id}
+                  tabIndex={selected ? 0 : -1}
+                  aria-current={selected ? 'true' : undefined}
+                  aria-label={descr}
+                  onClick={() => onSelect(s.id)}
+                  onKeyDown={(e) => onRowKey(e, index)}
+                  className={`group relative flex w-full flex-col gap-1 border-b border-line/60 px-3 py-2 text-left transition-colors focus-visible:-outline-offset-2 sm:h-9 sm:flex-row sm:items-center sm:gap-0 sm:py-0 ${
+                    selected ? 'bg-surface-3' : 'hover:bg-surface-2'
+                  }`}
+                >
+                  {selected && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-brand-line" />}
+                  {/* Label */}
+                  <span
+                    className={`flex min-w-0 items-center gap-1.5 sm:w-[272px] sm:shrink-0 sm:pr-3 ${phase === 'pending' ? 'opacity-55' : ''}`}
+                  >
+                    <span aria-hidden="true" className="flex shrink-0 sm:hidden" style={{ width: Math.min(depth, 3) * 12 }} />
+                    <span
+                      aria-hidden="true"
+                      className="hidden shrink-0 sm:flex"
+                      style={{ width: Math.min(depth, 4) * 14 }}
+                    >
+                      {Array.from({ length: Math.min(depth, 4) }).map((_, i) => (
+                        <span key={i} className="h-9 w-[14px] border-l border-line-strong/70" style={{ marginLeft: i === 0 ? 5 : 0 }} />
+                      ))}
                     </span>
-                    {(span.note || retryOf || span.server) && (
-                      <span className="block truncate text-[11px] text-indigo-200/60">
-                        {[span.server && `${span.server}`, retryOf && `↻ retry of ${retryOf.id}`, span.note]
-                          .filter(Boolean)
-                          .join(' · ')}
+                    <Icon aria-hidden="true" size={14} strokeWidth={2} className={`shrink-0 ${CAT_TEXT[cat]}`} />
+                    <span className="flex min-w-0 flex-1 items-baseline gap-1.5 overflow-hidden">
+                      <span className="max-w-full shrink-0 truncate font-mono text-[12.5px] text-fg">{s.name}</span>
+                      {sub && <span className="hidden min-w-0 truncate text-2xs text-fg-3 sm:inline">{sub}</span>}
+                    </span>
+                    {status && (
+                      <span
+                        className={`ml-auto shrink-0 rounded-[3px] px-1 font-mono text-[10.5px] leading-4 font-medium ${
+                          cat === 'error'
+                            ? 'bg-danger-soft text-danger'
+                            : s.status === 'blocked'
+                              ? 'bg-warn-soft text-warn'
+                              : 'bg-surface-3 text-cat-retry'
+                        }`}
+                      >
+                        {status}
                       </span>
                     )}
                   </span>
-                </span>
+                  {sub && <span className="block truncate pl-5 text-2xs text-fg-3 sm:hidden">{sub}</span>}
 
-                <span className="relative block h-6 rounded bg-indigo-900/30" aria-hidden="true">
-                  {/* Planned extent (ghost) */}
-                  <span
-                    className="absolute top-1 bottom-1 rounded border border-dashed border-indigo-300/25"
-                    style={{ left: pct(span.startMs), width: `max(4px, ${pct(span.durationMs)})` }}
-                  />
-                  {/* Revealed extent */}
-                  {shownFraction > 0 && (
+                  {/* Track */}
+                  <span aria-hidden="true" className="relative block h-4 min-w-0 flex-none overflow-hidden sm:h-full sm:flex-1">
+                    <span className="absolute inset-x-0 top-1/2 h-px bg-line/70 sm:hidden" />
+                    {/* planned extent */}
+                    {phase !== 'done' && (
+                      <span
+                        className="absolute top-1/2 h-3 -translate-y-1/2 rounded-[3px] border border-dashed border-line-strong"
+                        style={{ left: `${left}%`, width: `max(3px, ${width}%)` }}
+                      />
+                    )}
+                    {shown > 0 && (
+                      <span
+                        className={`absolute top-1/2 h-3 -translate-y-1/2 rounded-[3px] ${CAT_BG[cat]} ${hatched ? 'hatch' : ''} ${
+                          s.kind === 'agent' ? 'opacity-45' : ''
+                        } ${selected ? 'ring-2 ring-fg/70 ring-offset-1 ring-offset-surface-3' : ''}`}
+                        style={{ left: `${left}%`, width: `max(3px, ${width * shown}%)` }}
+                      >
+                        {phase === 'running' && <span className="absolute inset-y-[-2px] right-0 w-0.5 rounded bg-fg" />}
+                      </span>
+                    )}
                     <span
-                      className={`absolute top-1 bottom-1 rounded ${statusClass} ${
-                        phase === 'running' ? 'running-pulse' : ''
-                      } ${selected ? `ring-2 ${style.ring} ring-offset-1 ring-offset-indigo-950` : ''}`}
-                      style={{
-                        left: pct(span.startMs),
-                        width: `max(4px, ${pct(span.durationMs * shownFraction)})`,
-                      }}
-                    />
-                  )}
-                  <span
-                    className="absolute top-0 bottom-0 flex items-center whitespace-nowrap pl-1.5 font-mono text-[10px] text-indigo-100/80"
-                    style={
-                      spanEnd(span) <= duration * 0.78
-                        ? { left: pct(spanEnd(span)) }
-                        : span.startMs >= duration * 0.2
-                          ? { right: `calc(100% - ${pct(span.startMs)})`, paddingRight: '6px', paddingLeft: 0 }
-                          : { left: pct(span.startMs), paddingLeft: '8px', color: '#1e1b4b', fontWeight: 600 }
-                    }
-                  >
-                    {formatMs(span.durationMs)}
+                      className={`absolute top-1/2 -translate-y-1/2 font-mono text-[10.5px] whitespace-nowrap ${
+                        labelPos === 'inside' ? 'font-semibold text-bg' : 'text-fg-3'
+                      }`}
+                      style={
+                        labelPos === 'right'
+                          ? { left: `calc(${Math.max(end, 0)}% + 6px)` }
+                          : labelPos === 'left'
+                            ? { right: `calc(${100 - left}% + 6px)` }
+                            : { left: `calc(${Math.max(left, 0)}% + 6px)` }
+                      }
+                    >
+                      {s.kind === 'agent' || (labelPos === 'inside' && shown < 0.5) ? '' : formatMs(s.durationMs)}
+                    </span>
+                    {/* mobile playhead */}
+                    {playheadIn && <span className="absolute inset-y-0 w-px bg-brand-line sm:hidden" style={{ left: `${pct(time)}%` }} />}
                   </span>
-                  {/* Playhead */}
-                  <span className="absolute top-[-6px] bottom-[-6px] w-px bg-pink-300/80" style={{ left: playheadLeft }} />
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+                  <span className="sr-only">{CAT_LABEL[cat]}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
     </div>
   );
 }

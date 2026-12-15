@@ -10,12 +10,32 @@ A browser-only visual debugger for AI agent runs that call MCP-style tools. Load
 
 ## What it does
 
-- **Animated timeline**: a waterfall of every span (agent, model turn, tool call, guardrail, human approval) with latency bars, a playhead and tree connectors. A **flow graph** view (SVG) lays the same run out left to right, with parallel calls stacked.
-- **Playback**: play, pause, step to the previous or next event, scrub, and speed from 0.5× to 8×. Keys: <kbd>Space</kbd> plays or pauses, <kbd>←</kbd> <kbd>→</kbd> step.
+- **Timeline**: a waterfall of every span (agent, model turn, tool call, guardrail, human approval) on a ruler with major and minor time ticks, gridlines and a playhead. Bars are coloured by category, and errors and guardrail stops are also hatched, so colour is never the only cue. A **flow graph** view (SVG) lays the same run out left to right, with parallel calls stacked.
+- **Minimap and zoom**: an overview of the whole run above the timeline. Drag across it to zoom to a range, drag the window to pan, double-click to fit. <kbd>+</kbd> and <kbd>-</kbd> zoom around the playhead, and <kbd>0</kbd> fits the run.
+- **Playback**: play, pause, step to the previous or next event, scrub the ruler with the pointer or arrow keys, and play at 0.5× to 8×. When zoomed in, the view follows the playhead.
 - **Live counters**: tokens in and out, cost, model turns, tool calls, retries, errors and guardrail stops, all counted up to the playhead.
-- **Span details**: arguments, results, errors and metadata as pretty, copyable JSON. Links are shareable: `#/trace/<trace-id>/<span-id>`.
-- **Compare runs**: aligns two runs span by span (longest common subsequence on kind + name) and shows what was added, removed or changed, plus wall time, token, cost and error deltas.
-- **Import your own trace**: paste or drop a JSON file. It is validated with [zod](https://zod.dev) and you get plain-language errors that point at the field (for example `spans[3].durationMs: durationMs must be a number`). Imported traces stay in your browser's localStorage.
+- **Span details**: in a resizable split pane (drag the divider or use the arrow keys; your width is remembered). It shows arguments, results, errors and raw metadata as copyable, syntax-coloured JSON, plus links to the parent, children and the retried call. Links are shareable: `#/trace/<trace-id>/<span-id>`.
+- **Command palette** (<kbd>⌘K</kbd> or <kbd>Ctrl K</kbd>): jump to any span, trace or view, or run any playback command, with fuzzy search.
+- **Compare runs**: aligns two runs span by span (longest common subsequence on kind + name) and shows what was added, removed or changed, with timing bars and wall time, token, cost, tool call, retry and error deltas. Click a span to open it in the timeline.
+- **Import your own trace**: drop or paste a JSON file, or start from the built-in sample. It is validated with [zod](https://zod.dev), and you get plain-language errors that point at the field (for example `spans[3].durationMs: durationMs must be a number`). Imported traces stay in your browser's localStorage, and removing one can be undone.
+- **Light and dark themes**: each designed on its own and checked for WCAG AA contrast. The app follows your system setting until you press <kbd>t</kbd>.
+
+### Keyboard
+
+| Keys | Action |
+| --- | --- |
+| <kbd>⌘K</kbd> / <kbd>Ctrl K</kbd>, <kbd>/</kbd> | Command palette |
+| <kbd>Space</kbd> | Play or pause |
+| <kbd>←</kbd> <kbd>→</kbd> | Previous or next event |
+| <kbd>j</kbd> <kbd>k</kbd> | Next or previous span |
+| <kbd>Enter</kbd> | Move the playhead to the selected span |
+| <kbd>Esc</kbd> | Select the whole run |
+| <kbd>[</kbd> <kbd>]</kbd> | Slower or faster |
+| <kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd> | Zoom in, zoom out, fit |
+| <kbd>g</kbd> | Timeline or graph |
+| <kbd>t</kbd> | Light or dark theme |
+| <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> | Timeline, Compare, Import |
+| <kbd>?</kbd> | All shortcuts |
 
 ### Recorded demo traces
 
@@ -88,13 +108,38 @@ A minimal valid trace:
 ## Stack
 
 - React 19 + TypeScript, built with Vite
-- Tailwind CSS v4
+- Tailwind CSS v4, with every colour, size and radius as a design token in [`src/index.css`](src/index.css)
+- [Geist and Geist Mono](https://vercel.com/font) (self-hosted via Fontsource) and [Lucide](https://lucide.dev) icons
 - zod for the trace schema and import validation
 - Hand-built SVG flow graph and HTML/CSS waterfall (no chart library)
 - Vitest for schema, metrics and diff tests
 - GitHub Pages, served from the `gh-pages` branch
 
-Accessibility: every span is a keyboard-reachable button with a full text description, the scrubber reports its time to screen readers, there is a skip link, and `prefers-reduced-motion` turns smooth playback into event-by-event steps with no autoplay or pulsing. The layout goes from a stacked timeline at 360 px to timeline plus details panel on desktop.
+Accessibility: every span is a keyboard-reachable button with a full text description, and the span list uses a roving tab stop. The ruler is a slider that reports its time to screen readers, the split-pane divider is a keyboard-operable separator, and the palette is a combobox. There is a skip link and a visible focus ring, toasts are announced, and touch targets are at least 44 px on phones. `prefers-reduced-motion` turns smooth playback into event-by-event steps with no autoplay. The layout goes from a stacked timeline at 360 px to sidebar, timeline and details pane on desktop.
+
+## Design
+
+The look is a dense developer tool in the family of browser devtools and trace viewers. It uses graphite neutrals and one signal-lime brand colour, which is kept for the playhead, focus and the primary action. Each span category has its own colour and icon:
+
+| Category | Means |
+| --- | --- |
+| Agent | the run itself |
+| Model | a model turn |
+| Tool | an MCP tool call |
+| Retry | a later attempt of a tool call |
+| Error | a failed span (also hatched) |
+| Guardrail | a policy check or stop (also hatched when blocked) |
+| Human | waiting on a person |
+
+[`docs/design-review.md`](docs/design-review.md) lists the ten biggest problems with the first version and what changed.
+
+| Before | After |
+| --- | --- |
+| ![v1 timeline, 1440 px](docs/before/timeline-1440.png) | ![v2 timeline, 1440 px, dark](docs/after/timeline-1440.png) |
+| ![v1 timeline, 375 px](docs/before/timeline-375.png) | ![v2 timeline, 375 px](docs/after/timeline-375.png) |
+| ![v1 import, 1440 px](docs/before/import-1440.png) | ![v2 import with sample schema, 1440 px](docs/after/import-1440.png) |
+
+More after shots: [light theme](docs/after/timeline-1440-light.png), [flow graph](docs/after/graph-1440-light.png), [compare at 768 px](docs/after/compare-768.png).
 
 ## Run locally
 
@@ -117,14 +162,23 @@ npm run deploy
 
 That runs [`scripts/deploy.sh`](scripts/deploy.sh): it builds, copies `dist/` into a fresh repository with a `.nojekyll` file, commits it and force-pushes it to the `gh-pages` branch of `origin`. Vite's `base` is `/agent-trace-lab/` to match the Pages URL.
 
+Two helper scripts need Node 22 and Google Chrome and are not part of the build:
+
+- `node scripts/shoot.mjs <url> <out.png> [width] [height] [dark|light] [full]` takes a screenshot at any viewport (down to 360 px), for the README. Set `PRESS="g"` to send keys first.
+- `node scripts/og.mjs` regenerates `public/og.png` and `public/apple-touch-icon.png`.
+
 ## Project layout
 
 ```
 src/
   fixtures/       recorded demo traces (JSON)
   trace/          schema (zod), metrics, diff + tests
-  hooks/          playback clock, media queries
-  components/     Waterfall, FlowGraph, PlaybackBar, Counters, Inspector, DiffView, ImportPanel
+  trace/axis.ts   ruler ticks and zoom maths
+  hooks/          playback clock, theme, media queries, element width
+  components/     Waterfall, Ruler, Minimap, FlowGraph, PlaybackBar, Counters, Inspector,
+                  SplitPane, CommandPalette, DiffView, ImportPanel, TopBar, TraceList, Toasts
+scripts/          deploy, screenshots, OG image
+docs/             design review, before/after screenshots
 ```
 
 ---

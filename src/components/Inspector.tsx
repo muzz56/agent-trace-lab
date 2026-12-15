@@ -1,80 +1,155 @@
+import { useMemo, type ReactNode } from 'react';
+import { CornerDownRight, Crosshair, MousePointerClick } from 'lucide-react';
 import type { Span, Trace } from '../trace/schema';
-import { formatInt, formatMs, formatUsd, spanCost } from '../trace/metrics';
+import { formatInt, formatMs, formatUsd, spanCost, traceDuration } from '../trace/metrics';
 import { JsonView } from './JsonView';
-import { KIND_LABEL, KIND_STYLE, spanLabel, statusBadge } from './kinds';
+import { CAT_ICON, CAT_LABEL, CAT_TEXT, KIND_LABEL, categoryOf } from './kinds';
+import { Kbd } from './Kbd';
 
 interface Props {
   trace: Trace;
   span: Span | null;
+  onSelect: (id: string) => void;
+  onJump: (t: number) => void;
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="rounded-lg bg-indigo-950/60 px-3 py-2">
-      <dt className="text-[11px] uppercase tracking-wide text-indigo-200/60">{label}</dt>
-      <dd className="font-mono text-sm text-indigo-50">{value}</dd>
+    <div className="grid grid-cols-[112px_1fr] items-baseline gap-3 py-1.5">
+      <dt className="text-xs text-fg-3">{label}</dt>
+      <dd className="min-w-0 font-mono text-[12.5px] break-words text-fg">{children}</dd>
     </div>
   );
 }
 
-export function Inspector({ trace, span }: Props) {
+const LinkButton = ({ onClick, children }: { onClick: () => void; children: ReactNode }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="inline-flex items-center gap-1 rounded text-left text-info underline-offset-2 hover:underline"
+  >
+    {children}
+  </button>
+);
+
+export function Inspector({ trace, span, onSelect, onJump }: Props) {
+  const total = useMemo(() => traceDuration(trace), [trace]);
+  const byId = useMemo(() => new Map(trace.spans.map((s) => [s.id, s])), [trace]);
+  const children = useMemo(() => (span ? trace.spans.filter((s) => s.parentId === span.id) : []), [trace, span]);
+
   if (!span) {
     return (
-      <div className="rounded-xl border border-dashed border-indigo-500/30 p-6 text-sm text-indigo-200/70">
-        Select a span in the timeline or graph to see its arguments, result, timing and cost.
+      <div className="flex h-full flex-col items-center justify-center gap-2 p-8 text-center">
+        <MousePointerClick size={20} className="text-fg-3" aria-hidden="true" />
+        <p className="text-sm text-fg-2">Select a span to see its arguments, result, timing and cost.</p>
+        <p className="flex items-center gap-1.5 text-xs text-fg-3">
+          or press <Kbd>j</Kbd> <Kbd>k</Kbd>
+        </p>
       </div>
     );
   }
-  const style = KIND_STYLE[span.kind];
-  const badge = statusBadge(span);
-  const ioLabels =
+
+  const cat = categoryOf(span);
+  const Icon = CAT_ICON[cat];
+  const parent = span.parentId ? byId.get(span.parentId) : undefined;
+  const retryOf = span.retryOf ? byId.get(span.retryOf) : undefined;
+  const io =
     span.kind === 'tool'
       ? ['Arguments', 'Result']
       : span.kind === 'model'
-        ? ['Prompt (excerpt)', 'Completion']
+        ? ['Prompt excerpt', 'Completion']
         : span.kind === 'guardrail'
           ? ['Checked action', 'Decision']
           : span.kind === 'human'
             ? ['Request', 'Response']
             : ['Input', 'Output'];
   const { input, output, ...meta } = span;
+  const share = (span.durationMs / total) * 100;
 
   return (
-    <div className="space-y-3">
-      <header>
-        <p className={`text-xs font-semibold uppercase tracking-wide ${style.text}`}>{KIND_LABEL[span.kind]}</p>
-        <h3 className="mt-0.5 flex flex-wrap items-center gap-2 break-all font-mono text-base text-white">
-          {spanLabel(span)}
-          {badge && (
-            <span className={`rounded px-1.5 py-px font-sans text-[11px] font-semibold ring-1 ${badge.className}`}>
-              {badge.label}
-            </span>
-          )}
-        </h3>
-        {span.note && <p className="mt-1 text-sm text-indigo-200/80">{span.note}</p>}
+    <div className="space-y-4 p-4">
+      <header className="space-y-1.5">
+        <p className={`flex items-center gap-1.5 text-xs font-medium ${CAT_TEXT[cat]}`}>
+          <Icon size={13} aria-hidden="true" />
+          {cat === 'error' || cat === 'retry' ? `${KIND_LABEL[span.kind]} · ${CAT_LABEL[cat]}` : KIND_LABEL[span.kind]}
+        </p>
+        <h2 className="font-mono text-[15px] font-medium tracking-[-0.01em] break-all text-fg">
+          {span.server && <span className="text-fg-3">{span.server} › </span>}
+          {span.name}
+        </h2>
+        {span.note && <p className="text-sm text-fg-2">{span.note}</p>}
       </header>
 
-      <dl className="grid grid-cols-2 gap-2">
-        <Stat label="Starts at" value={formatMs(span.startMs)} />
-        <Stat label="Latency" value={formatMs(span.durationMs)} />
-        {span.tokens && <Stat label="Tokens in / out" value={`${formatInt(span.tokens.input)} / ${formatInt(span.tokens.output)}`} />}
-        {(span.tokens || span.costUsd !== undefined) && <Stat label="Cost (illustrative)" value={formatUsd(spanCost(span, trace))} />}
-        {span.attempt !== undefined && <Stat label="Attempt" value={String(span.attempt)} />}
-        <Stat label="Status" value={span.status} />
-      </dl>
-
       {span.error && (
-        <div role="note" className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-200">
-          <p className="font-mono text-xs font-semibold">{span.error.code ?? 'Error'}</p>
-          <p>{span.error.message}</p>
+        <div role="note" className="rounded-md border border-danger/35 bg-danger-soft px-3 py-2">
+          <p className="font-mono text-xs font-semibold text-danger">{span.error.code ?? 'Error'}</p>
+          <p className="mt-0.5 text-sm text-fg">{span.error.message}</p>
+        </div>
+      )}
+      {span.status === 'blocked' && (
+        <div role="note" className="rounded-md border border-warn/35 bg-warn-soft px-3 py-2 text-sm text-fg">
+          The guardrail stopped this action and asked for review before the run could continue.
         </div>
       )}
 
-      {input !== undefined && <JsonView label={ioLabels[0]} value={input} />}
-      {output !== undefined && <JsonView label={ioLabels[1]} value={output} />}
+      <dl className="divide-y divide-line border-y border-line">
+        <Row label="Starts">
+          <LinkButton onClick={() => onJump(span.startMs)}>
+            <Crosshair size={12} aria-hidden="true" />
+            {formatMs(span.startMs)}
+          </LinkButton>
+        </Row>
+        <Row label="Duration">
+          {formatMs(span.durationMs)} <span className="text-fg-3">· {share < 1 ? '<1' : Math.round(share)}% of run</span>
+        </Row>
+        {span.tokens && (
+          <Row label="Tokens">
+            {formatInt(span.tokens.input)} <span className="text-fg-3">in</span> · {formatInt(span.tokens.output)}{' '}
+            <span className="text-fg-3">out</span>
+          </Row>
+        )}
+        {(span.tokens || span.costUsd !== undefined) && <Row label="Cost">{formatUsd(spanCost(span, trace))}</Row>}
+        <Row label="Status">
+          <span className={span.status === 'error' ? 'text-danger' : span.status === 'blocked' ? 'text-warn' : 'text-ok'}>
+            {span.status}
+          </span>
+        </Row>
+        {span.attempt !== undefined && <Row label="Attempt">{span.attempt}</Row>}
+        {retryOf && (
+          <Row label="Retry of">
+            <LinkButton onClick={() => onSelect(retryOf.id)}>{retryOf.id}</LinkButton>
+          </Row>
+        )}
+        {parent && (
+          <Row label="Parent">
+            <LinkButton onClick={() => onSelect(parent.id)}>
+              {parent.name} <span className="text-fg-3">({parent.id})</span>
+            </LinkButton>
+          </Row>
+        )}
+        {children.length > 0 && (
+          <Row label="Children">
+            <span className="flex flex-wrap gap-x-3 gap-y-0.5">
+              {children.slice(0, 12).map((c) => (
+                <LinkButton key={c.id} onClick={() => onSelect(c.id)}>
+                  <CornerDownRight size={11} aria-hidden="true" />
+                  {c.id}
+                </LinkButton>
+              ))}
+              {children.length > 12 && <span className="text-fg-3">+{children.length - 12} more</span>}
+            </span>
+          </Row>
+        )}
+      </dl>
+
+      {input !== undefined && <JsonView label={io[0]} value={input} />}
+      {output !== undefined && <JsonView label={io[1]} value={output} />}
       <details className="group">
-        <summary className="cursor-pointer select-none text-xs font-semibold uppercase tracking-wide text-indigo-200/70 hover:text-indigo-100">
-          Span metadata
+        <summary className="flex h-8 cursor-pointer list-none items-center gap-1.5 rounded text-xs font-medium text-fg-3 select-none hover:text-fg">
+          <span className="transition-transform group-open:rotate-90" aria-hidden="true">
+            ›
+          </span>
+          Raw span metadata
         </summary>
         <div className="mt-2">
           <JsonView label="Span metadata" value={meta} maxHeightClass="max-h-56" />

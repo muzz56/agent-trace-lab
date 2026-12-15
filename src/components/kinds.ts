@@ -1,38 +1,84 @@
-import type { Span, SpanKind } from '../trace/schema';
+import { Cpu, ShieldAlert, UserCheck, Workflow, Wrench, RotateCw, CircleX, type LucideIcon } from 'lucide-react';
+import type { Span } from '../trace/schema';
 
-export const KIND_LABEL: Record<SpanKind, string> = {
+/** Display category: a span's kind, overridden by error and retry so they read at a glance. */
+export type Category = 'agent' | 'model' | 'tool' | 'retry' | 'error' | 'guardrail' | 'human';
+
+export const CATEGORIES: Category[] = ['agent', 'model', 'tool', 'retry', 'error', 'guardrail', 'human'];
+
+export function categoryOf(span: Span): Category {
+  if (span.status === 'error') return 'error';
+  if (span.kind === 'guardrail') return 'guardrail';
+  if (span.kind === 'tool' && ((span.attempt ?? 1) > 1 || span.retryOf)) return 'retry';
+  return span.kind;
+}
+
+export const CAT_LABEL: Record<Category, string> = {
   agent: 'Agent',
-  model: 'Model turn',
-  tool: 'Tool call',
+  model: 'Model',
+  tool: 'Tool',
+  retry: 'Retry',
+  error: 'Error',
   guardrail: 'Guardrail',
   human: 'Human',
 };
 
-/** Tailwind classes per span kind: bar fill, text accent, dot. */
-export const KIND_STYLE: Record<SpanKind, { bar: string; text: string; dot: string; ring: string }> = {
-  agent: { bar: 'bg-indigo-400/70', text: 'text-indigo-300', dot: 'bg-indigo-400', ring: 'ring-indigo-400' },
-  model: { bar: 'bg-violet-400', text: 'text-violet-300', dot: 'bg-violet-400', ring: 'ring-violet-400' },
-  tool: { bar: 'bg-sky-400', text: 'text-sky-300', dot: 'bg-sky-400', ring: 'ring-sky-400' },
-  guardrail: { bar: 'bg-amber-400', text: 'text-amber-300', dot: 'bg-amber-400', ring: 'ring-amber-400' },
-  human: { bar: 'bg-pink-400', text: 'text-pink-300', dot: 'bg-pink-400', ring: 'ring-pink-400' },
+export const KIND_LABEL: Record<Span['kind'], string> = {
+  agent: 'Agent run',
+  model: 'Model turn',
+  tool: 'Tool call',
+  guardrail: 'Guardrail',
+  human: 'Human step',
 };
 
-/** Hex values for SVG, matching the Tailwind palette above. */
-export const KIND_HEX: Record<SpanKind, string> = {
-  agent: '#818cf8',
-  model: '#a78bfa',
-  tool: '#38bdf8',
-  guardrail: '#fbbf24',
-  human: '#f472b6',
+/** Static class names so Tailwind can see them. */
+export const CAT_BG: Record<Category, string> = {
+  agent: 'bg-cat-agent',
+  model: 'bg-cat-model',
+  tool: 'bg-cat-tool',
+  retry: 'bg-cat-retry',
+  error: 'bg-cat-error',
+  guardrail: 'bg-cat-guardrail',
+  human: 'bg-cat-human',
+};
+
+export const CAT_TEXT: Record<Category, string> = {
+  agent: 'text-cat-agent',
+  model: 'text-cat-model',
+  tool: 'text-cat-tool',
+  retry: 'text-cat-retry',
+  error: 'text-cat-error',
+  guardrail: 'text-cat-guardrail',
+  human: 'text-cat-human',
+};
+
+export const CAT_VAR: Record<Category, string> = {
+  agent: 'var(--cat-agent)',
+  model: 'var(--cat-model)',
+  tool: 'var(--cat-tool)',
+  retry: 'var(--cat-retry)',
+  error: 'var(--cat-error)',
+  guardrail: 'var(--cat-guardrail)',
+  human: 'var(--cat-human)',
+};
+
+export const CAT_ICON: Record<Category, LucideIcon> = {
+  agent: Workflow,
+  model: Cpu,
+  tool: Wrench,
+  retry: RotateCw,
+  error: CircleX,
+  guardrail: ShieldAlert,
+  human: UserCheck,
 };
 
 export function spanLabel(span: Span): string {
   return span.server ? `${span.server} › ${span.name}` : span.name;
 }
 
-export function statusBadge(span: Span): { label: string; className: string } | null {
-  if (span.status === 'error') return { label: span.error?.code ?? 'error', className: 'bg-red-500/15 text-red-300 ring-red-500/40' };
-  if (span.status === 'blocked') return { label: 'blocked', className: 'bg-amber-500/15 text-amber-200 ring-amber-500/40' };
-  if ((span.attempt ?? 1) > 1) return { label: `retry #${(span.attempt ?? 1) - 1}`, className: 'bg-sky-500/15 text-sky-200 ring-sky-500/40' };
+export function statusText(span: Span): string | null {
+  if (span.status === 'error') return span.error?.code ?? 'error';
+  if (span.status === 'blocked') return 'blocked';
+  if ((span.attempt ?? 1) > 1) return `attempt ${span.attempt}`;
   return null;
 }

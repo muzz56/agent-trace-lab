@@ -1,14 +1,13 @@
 import { useMemo, type KeyboardEvent } from 'react';
 import type { Span, Trace } from '../trace/schema';
 import { flowColumns, formatMs, phaseAt } from '../trace/metrics';
-import { KIND_HEX, KIND_LABEL } from './kinds';
+import { CAT_VAR, KIND_LABEL, categoryOf } from './kinds';
 
 interface Props {
   trace: Trace;
   time: number;
   selectedId: string | null;
   onSelect: (id: string) => void;
-  reducedMotion: boolean;
 }
 
 const NODE_W = 168;
@@ -24,7 +23,7 @@ interface Placed {
   col: number;
 }
 
-export function FlowGraph({ trace, time, selectedId, onSelect, reducedMotion }: Props) {
+export function FlowGraph({ trace, time, selectedId, onSelect }: Props) {
   const { placed, edges, width, height } = useMemo(() => {
     const columns = flowColumns(trace);
     const tallest = Math.max(1, ...columns.map((c) => c.length));
@@ -66,8 +65,9 @@ export function FlowGraph({ trace, time, selectedId, onSelect, reducedMotion }: 
   };
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-indigo-500/20 bg-indigo-950/30">
+    <div className="scroll-thin overflow-x-auto">
       <svg
+        style={{ minWidth: '100%' }}
         width={width}
         height={height}
         viewBox={`0 0 ${width} ${height}`}
@@ -77,7 +77,7 @@ export function FlowGraph({ trace, time, selectedId, onSelect, reducedMotion }: 
       >
         <defs>
           <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
-            <path d="M0,0 L8,4 L0,8 z" fill="#818cf8" />
+            <path d="M0,0 L8,4 L0,8 z" fill="var(--fg-3)" />
           </marker>
         </defs>
         {edges.map(({ from, to }, i) => {
@@ -92,7 +92,7 @@ export function FlowGraph({ trace, time, selectedId, onSelect, reducedMotion }: 
               key={i}
               d={`M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`}
               fill="none"
-              stroke={reached ? '#818cf8' : '#3730a3'}
+              stroke={reached ? 'var(--fg-3)' : 'var(--line-strong)'}
               strokeWidth={reached ? 1.6 : 1}
               strokeDasharray={reached ? undefined : '4 4'}
               markerEnd="url(#arrow)"
@@ -102,7 +102,7 @@ export function FlowGraph({ trace, time, selectedId, onSelect, reducedMotion }: 
         })}
         {placed.map(({ span, x, y }) => {
           const phase = phaseAt(span, time);
-          const color = span.status === 'error' && phase === 'done' ? '#f87171' : KIND_HEX[span.kind];
+          const color = CAT_VAR[categoryOf(span)];
           const selected = span.id === selectedId;
           const progress =
             phase === 'pending' ? 0 : phase === 'done' ? 1 : (time - span.startMs) / Math.max(1, span.durationMs);
@@ -119,33 +119,25 @@ export function FlowGraph({ trace, time, selectedId, onSelect, reducedMotion }: 
               )}${span.status !== 'ok' ? `, ${span.status}` : ''}`}
               onClick={() => onSelect(span.id)}
               onKeyDown={(e) => onKey(e, span.id)}
-              className="cursor-pointer outline-none [&:focus-visible>rect.frame]:stroke-indigo-200"
+              className="cursor-pointer outline-none [&:focus-visible>rect.frame]:stroke-[var(--brand-line)] [&:focus-visible>rect.frame]:[stroke-width:2.5]"
               opacity={phase === 'pending' ? 0.45 : 1}
             >
               <rect
                 className="frame"
                 width={NODE_W}
                 height={NODE_H}
-                rx={10}
-                fill="#14123a"
-                stroke={selected ? '#e0e7ff' : color}
-                strokeWidth={selected ? 2.5 : 1.25}
+                rx={6}
+                fill={selected ? 'var(--surface-3)' : 'var(--surface)'}
+                stroke={selected ? 'var(--fg)' : 'var(--line-strong)'}
+                strokeWidth={selected ? 1.5 : 1}
                 strokeDasharray={phase === 'pending' ? '5 4' : undefined}
               />
-              <rect
-                x={1}
-                y={NODE_H - 5}
-                width={(NODE_W - 2) * progress}
-                height={4}
-                rx={2}
-                fill={color}
-                className={phase === 'running' && !reducedMotion ? 'running-pulse' : undefined}
-              />
-              <circle cx={14} cy={17} r={4.5} fill={color} />
-              <text x={25} y={21} fill="#e0e7ff" fontSize={12} fontFamily="var(--font-mono)">
+              <rect x={0} y={0} width={3} height={NODE_H} rx={1.5} fill={color} />
+              <rect x={3} y={NODE_H - 3} width={(NODE_W - 4) * progress} height={2} fill={color} opacity={0.8} />
+              <text x={14} y={21} fill="var(--fg)" fontSize={12} fontFamily="var(--font-mono)">
                 {label}
               </text>
-              <text x={14} y={37} fill="#a5b4fc" fontSize={10.5} opacity={0.85}>
+              <text x={14} y={37} fill="var(--fg-3)" fontSize={10.5} fontFamily="var(--font-sans)">
                 {KIND_LABEL[span.kind]} · {formatMs(span.durationMs)}
                 {span.status === 'error' ? ' · error' : span.status === 'blocked' ? ' · blocked' : ''}
                 {(span.attempt ?? 1) > 1 ? ` · try ${span.attempt}` : ''}

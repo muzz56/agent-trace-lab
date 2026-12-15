@@ -141,3 +141,23 @@ export function flowColumns(trace: Trace): Span[][] {
   if (current.length) columns.push(current);
   return columns;
 }
+
+export function formatClock(ms: number, total: number): string {
+  const digits = total >= 10_000 ? 2 : 1;
+  return `${(ms / 1000).toFixed(3).padStart(digits + 4, '0')}s`;
+}
+
+export function relativeTime(iso: string | undefined, now = Date.now()): string | null {
+  if (!iso) return null;
+  const then = Date.parse(iso);
+  if (Number.isNaN(then)) return null;
+  const s = Math.round((now - then) / 1000);
+  const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+  const abs = Math.abs(s);
+  if (abs < 60) return rtf.format(-s, 'second');
+  if (abs < 3600) return rtf.format(-Math.round(s / 60), 'minute');
+  if (abs < 86_400) return rtf.format(-Math.round(s / 3600), 'hour');
+  if (abs < 86_400 * 30) return rtf.format(-Math.round(s / 86_400), 'day');
+  if (abs < 86_400 * 365) return rtf.format(-Math.round(s / (86_400 * 30)), 'month');
+  return rtf.format(-Math.round(s / (86_400 * 365)), 'year');
+}

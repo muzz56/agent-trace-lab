@@ -1,69 +1,232 @@
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
 @import "tailwindcss";
 
-@theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
-}
+/*
+ * Design tokens. Every colour, font, radius, shadow and duration lives here.
+ * Themes set raw values on [data-theme]; Tailwind utilities point at them via @theme inline.
+ */
 
-:root {
+:root,
+[data-theme="dark"] {
   color-scheme: dark;
+  /* Graphite neutrals, tuned slightly cool */
+  --bg: #0c0e10;
+  --surface: #121518;
+  --surface-2: #181c20;
+  --surface-3: #1f2429;
+  --line: #252a30;
+  --line-strong: #353c44;
+  --fg: #e9ecef;
+  --fg-2: #aab2bb;
+  --fg-3: #85909b;
+  /* Brand: signal lime. Used for the playhead, focus and the one primary action. */
+  --brand: #c4ef5e;
+  --brand-ink: #0c0e10;
+  --brand-soft: rgb(196 239 94 / 0.12);
+  --brand-line: #c4ef5e;
+  /* Semantic */
+  --ok: #4fd18b;
+  --warn: #efb443;
+  --danger: #f26671;
+  --info: #67a9ff;
+  --danger-soft: rgb(242 102 113 / 0.12);
+  --warn-soft: rgb(239 180 67 / 0.12);
+  /* Categorical palette for span types */
+  --cat-agent: #8d98a5;
+  --cat-model: #67a9ff;
+  --cat-tool: #35cdb0;
+  --cat-retry: #efb443;
+  --cat-error: #f26671;
+  --cat-guardrail: #f08a4b;
+  --cat-human: #e77fcb;
+  /* JSON syntax */
+  --syn-key: #8fc1ff;
+  --syn-string: #b9e57a;
+  --syn-number: #f2b866;
+  --syn-bool: #e89ad6;
+  --syn-null: #85909b;
+  --pop-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 0 0 1px var(--line-strong);
+  --grid: rgb(255 255 255 / 0.045);
 }
 
-html,
-body,
-#root {
-  min-height: 100%;
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f6f7;
+  --surface: #ffffff;
+  --surface-2: #f3f4f6;
+  --surface-3: #e9ecef;
+  --line: #e1e4e8;
+  --line-strong: #cdd2d8;
+  --fg: #0f1215;
+  --fg-2: #47505a;
+  --fg-3: #5a6470;
+  --brand: #3d6b00;
+  --brand-ink: #ffffff;
+  --brand-soft: rgb(61 107 0 / 0.09);
+  --brand-line: #4f8a00;
+  --ok: #11724a;
+  --warn: #8f5400;
+  --danger: #c02232;
+  --info: #1f62d0;
+  --danger-soft: rgb(204 41 54 / 0.08);
+  --warn-soft: rgb(168 98 0 / 0.09);
+  --cat-agent: #5f6a77;
+  --cat-model: #2860c6;
+  --cat-tool: #07756a;
+  --cat-retry: #8f5f00;
+  --cat-error: #c02232;
+  --cat-guardrail: #ac4812;
+  --cat-human: #a53a8a;
+  --syn-key: #1f5fbf;
+  --syn-string: #3d6b00;
+  --syn-number: #a14f00;
+  --syn-bool: #a1307f;
+  --syn-null: #6b7683;
+  --pop-shadow: 0 16px 40px -12px rgb(15 18 21 / 0.25), 0 0 0 1px var(--line-strong);
+  --grid: rgb(15 18 21 / 0.05);
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-line: var(--brand-line);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --color-danger-soft: var(--danger-soft);
+  --color-warn-soft: var(--warn-soft);
+  --color-cat-agent: var(--cat-agent);
+  --color-cat-model: var(--cat-model);
+  --color-cat-tool: var(--cat-tool);
+  --color-cat-retry: var(--cat-retry);
+  --color-cat-error: var(--cat-error);
+  --color-cat-guardrail: var(--cat-guardrail);
+  --color-cat-human: var(--cat-human);
+
+  /* Type scale (px): 11 / 12 / 13 / 14 / 16 / 20 / 28 */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.375rem;
+  --text-lg: 1rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2.125rem;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  --shadow-pop: var(--pop-shadow);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+  background: var(--bg);
 }
 
 body {
   margin: 0;
-  background:
-    radial-gradient(1200px 600px at 10% -10%, rgb(67 56 202 / 0.28), transparent 60%),
-    radial-gradient(900px 500px at 110% 10%, rgb(124 58 237 / 0.18), transparent 60%),
-    #0b0a1f;
-  background-attachment: fixed;
-  color: rgb(224 231 255);
+  background: var(--bg);
+  color: var(--fg);
   font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "cv11", "ss01";
+}
+
+.tnum,
+code,
+kbd,
+.font-mono {
+  font-variant-numeric: tabular-nums;
 }
 
 :focus-visible {
-  outline: 2px solid rgb(165 180 252);
-  outline-offset: 2px;
+  outline: 2px solid var(--brand-line);
+  outline-offset: 1px;
+  border-radius: 4px;
 }
 
-.bar-error {
+::selection {
+  background: var(--brand-soft);
+}
+
+/* Hatching for failed and blocked spans: pattern plus colour, so state never depends on colour alone. */
+.hatch {
   background-image: repeating-linear-gradient(
     -45deg,
-    rgb(248 113 113 / 0.95) 0 6px,
-    rgb(239 68 68 / 0.7) 6px 12px
+    transparent 0 3px,
+    rgb(0 0 0 / 0.28) 3px 6px
   );
 }
 
-.bar-blocked {
+[data-theme="light"] .hatch {
   background-image: repeating-linear-gradient(
     -45deg,
-    rgb(251 191 36 / 0.95) 0 6px,
-    rgb(217 119 6 / 0.7) 6px 12px
+    transparent 0 3px,
+    rgb(255 255 255 / 0.45) 3px 6px
   );
 }
 
-@keyframes pulse-ring {
-  0%,
-  100% {
+/* Thin, quiet scrollbars for the dense panes */
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
     opacity: 1;
   }
-  50% {
-    opacity: 0.55;
-  }
 }
 
-.running-pulse {
-  animation: pulse-ring 1s ease-in-out infinite;
+.anim-pop {
+  animation: pop-in 180ms var(--ease-out) both;
 }
 
-input[type="range"].scrubber {
-  accent-color: rgb(129 140 248);
+.anim-fade {
+  animation: fade-in 150ms ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {

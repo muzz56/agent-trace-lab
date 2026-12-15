@@ -1,15 +1,17 @@
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
+import { Copy } from 'lucide-react';
+import { useToast } from './Toasts';
 
 function renderValue(value: unknown, indent: number, keyPrefix: string): ReactNode[] {
   const pad = '  '.repeat(indent);
   const padIn = '  '.repeat(indent + 1);
-  if (value === null) return [<span key={keyPrefix} className="text-slate-400">null</span>];
+  if (value === null) return [<span key={keyPrefix} className="text-[var(--syn-null)]">null</span>];
   if (typeof value === 'string')
-    return [<span key={keyPrefix} className="text-emerald-300">{JSON.stringify(value)}</span>];
+    return [<span key={keyPrefix} className="text-[var(--syn-string)]">{JSON.stringify(value)}</span>];
   if (typeof value === 'number')
-    return [<span key={keyPrefix} className="text-amber-300">{String(value)}</span>];
+    return [<span key={keyPrefix} className="text-[var(--syn-number)]">{String(value)}</span>];
   if (typeof value === 'boolean')
-    return [<span key={keyPrefix} className="text-pink-300">{String(value)}</span>];
+    return [<span key={keyPrefix} className="text-[var(--syn-bool)]">{String(value)}</span>];
   if (Array.isArray(value)) {
     if (value.length === 0) return [<span key={keyPrefix}>[]</span>];
     const out: ReactNode[] = [<span key={`${keyPrefix}-o`}>{'[\n'}</span>];
@@ -29,8 +31,8 @@ function renderValue(value: unknown, indent: number, keyPrefix: string): ReactNo
       out.push(
         <span key={`${keyPrefix}-k${i}`}>
           {padIn}
-          <span className="text-sky-300">{JSON.stringify(k)}</span>
-          <span className="text-slate-500">: </span>
+          <span className="text-[var(--syn-key)]">{JSON.stringify(k)}</span>
+          <span className="text-fg-3">: </span>
         </span>,
       );
       out.push(...renderValue(v, indent + 1, `${keyPrefix}-${i}`));
@@ -48,33 +50,33 @@ interface Props {
   maxHeightClass?: string;
 }
 
-export function JsonView({ value, label, maxHeightClass = 'max-h-72' }: Props) {
-  const [copied, setCopied] = useState(false);
+export function JsonView({ value, label, maxHeightClass = 'max-h-80' }: Props) {
+  const toast = useToast();
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(JSON.stringify(value, null, 2));
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
+      toast({ message: `${label} copied as JSON` });
     } catch {
-      setCopied(false);
+      toast({ message: 'Copy was blocked by the browser. Select the text instead.' });
     }
   };
   return (
-    <section aria-label={label} className="rounded-lg border border-indigo-500/20 bg-[#0a0920]">
-      <div className="flex items-center justify-between border-b border-indigo-500/15 px-3 py-1.5">
-        <h4 className="text-xs font-semibold uppercase tracking-wide text-indigo-200/80">{label}</h4>
+    <section aria-label={label} className="overflow-hidden rounded-md border border-line">
+      <div className="flex h-8 items-center justify-between border-b border-line bg-surface-2 pr-1 pl-3">
+        <h4 className="text-xs font-medium text-fg-2">{label}</h4>
         <button
           type="button"
           onClick={copy}
-          className="rounded px-2 py-0.5 text-xs text-indigo-200 hover:bg-indigo-500/20"
+          className="flex h-7 items-center gap-1.5 rounded px-2 text-2xs text-fg-3 hover:bg-surface-3 hover:text-fg"
           aria-label={`Copy ${label} as JSON`}
         >
-          {copied ? 'Copied' : 'Copy'}
+          <Copy size={12} aria-hidden="true" /> Copy
         </button>
       </div>
       <pre
         tabIndex={0}
-        className={`${maxHeightClass} overflow-auto px-3 py-2 font-mono text-[12px] leading-relaxed text-slate-200`}
+        aria-label={`${label} JSON`}
+        className={`${maxHeightClass} scroll-thin overflow-auto bg-surface px-3 py-2.5 font-mono text-[12px] leading-[1.6] text-fg`}
       >
         <code>{renderValue(value, 0, 'r')}</code>
       </pre>

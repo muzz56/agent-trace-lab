@@ -1,13 +1,36 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#0b0a1f" />
-    <meta name="description" content="Agent Trace Lab: a browser-only visual debugger for recorded AI agent runs that use MCP-style tools. Recorded demo traces, no live model calls." />
-    <title>Agent Trace Lab</title>
+    <title>Agent Trace Lab: a visual debugger for AI agent runs</title>
+    <meta name="description" content="Play back recorded AI agent runs that call MCP-style tools: model turns, tool calls, retries, guardrails, latency, tokens and cost. Recorded demo traces, no live model calls." />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0c0e10" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Agent Trace Lab" />
+    <meta property="og:title" content="Agent Trace Lab" />
+    <meta property="og:description" content="A keyboard-first visual debugger for recorded AI agent runs: timeline, flow graph, run diff and trace import." />
+    <meta property="og:url" content="https://muzz56.github.io/agent-trace-lab/" />
+    <meta property="og:image" content="https://muzz56.github.io/agent-trace-lab/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Agent Trace Lab timeline showing a travel booking run with two timed-out tool calls and a retry." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('agent-trace-lab:theme');
+          var theme = saved === 'light' || saved === 'dark' ? saved : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+          document.documentElement.dataset.theme = theme;
+          if (theme === 'light') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f5f6f7');
+        } catch (e) {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

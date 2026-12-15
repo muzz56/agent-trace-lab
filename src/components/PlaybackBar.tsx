@@ -1,89 +1,74 @@
+import { ChevronFirst, ChevronLast, Maximize2, Pause, Play, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import type { Playback } from '../hooks/usePlayback';
 import { SPEEDS } from '../hooks/usePlayback';
-import { formatMs } from '../trace/metrics';
+import { formatClock } from '../trace/metrics';
+import { Divider, IconButton, Segmented } from './ui';
 
 interface Props {
   playback: Playback;
   duration: number;
+  zoomed: boolean;
+  onZoomIn: () => void;
+  onZoomOut: () => void;
+  onFit: () => void;
 }
 
-const btn =
-  'inline-flex h-10 min-w-10 items-center justify-center rounded-lg px-2.5 text-sm font-medium text-indigo-100 ring-1 ring-indigo-400/30 hover:bg-indigo-500/20 disabled:opacity-40';
-
-export function PlaybackBar({ playback, duration }: Props) {
+export function PlaybackBar({ playback, duration, zoomed, onZoomIn, onZoomOut, onFit }: Props) {
   const { time, playing, speed } = playback;
+  const atEnd = time >= duration;
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-indigo-500/20 bg-indigo-950/40 p-3 md:flex-row md:items-center">
-      <div className="flex items-center gap-2" role="group" aria-label="Playback">
-        <button type="button" className={btn} onClick={playback.stepBack} aria-label="Step back to previous event" title="Step back (←)">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M3 3h2v10H3zM13 3v10L6 8z" /></svg>
-        </button>
+    <div className="flex flex-wrap items-center gap-x-1 gap-y-2 px-3 py-2">
+      <div className="flex items-center" role="group" aria-label="Playback">
+        <IconButton label="Previous event (←)" onClick={playback.stepBack}>
+          <ChevronFirst size={16} />
+        </IconButton>
         <button
           type="button"
-          className={`${btn} min-w-20 bg-indigo-500/80 text-white ring-indigo-300/60 hover:bg-indigo-400`}
           onClick={playback.toggle}
-          aria-label={playing ? 'Pause' : time >= duration ? 'Replay from start' : 'Play'}
-          title="Play / pause (Space)"
+          aria-label={playing ? 'Pause' : atEnd ? 'Replay from start' : 'Play'}
+          className="mx-1 flex h-11 items-center gap-2 rounded-md bg-brand pr-2 pl-3 text-sm font-semibold text-brand-ink transition-[filter,transform] hover:brightness-105 active:scale-[0.98] sm:h-8"
         >
-          {playing ? (
-            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 3h3v10H4zM9 3h3v10H9z" /></svg>
-          ) : (
-            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11L13 8z" /></svg>
-          )}
-          <span className="ml-1.5">{playing ? 'Pause' : time >= duration ? 'Replay' : 'Play'}</span>
+          {playing ? <Pause size={15} fill="currentColor" /> : atEnd ? <RotateCcw size={15} /> : <Play size={15} fill="currentColor" />}
+          <span className="w-[46px] text-left">{playing ? 'Pause' : atEnd ? 'Replay' : 'Play'}</span>
+          <kbd className="hidden rounded-[4px] bg-brand-ink/15 px-1 font-mono text-[10.5px] leading-[18px] font-medium sm:inline">Space</kbd>
         </button>
-        <button type="button" className={btn} onClick={playback.stepForward} aria-label="Step forward to next event" title="Step forward (→)">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M11 3h2v10h-2zM3 3v10l7-5z" /></svg>
-        </button>
+        <IconButton label="Next event (→)" onClick={playback.stepForward}>
+          <ChevronLast size={16} />
+        </IconButton>
       </div>
 
-      <div className="flex min-w-0 flex-1 items-center gap-3">
-        <label htmlFor="scrubber" className="sr-only">
-          Scrub through the run
-        </label>
-        <input
-          id="scrubber"
-          type="range"
-          className="scrubber h-2 min-w-0 flex-1 cursor-pointer"
-          min={0}
-          max={duration}
-          step={10}
-          value={Math.round(time)}
-          aria-valuetext={`${formatMs(time)} of ${formatMs(duration)}`}
-          onChange={(e) => {
-            playback.pause();
-            playback.seek(Number(e.target.value));
-          }}
-        />
-        <span className="w-32 shrink-0 text-right font-mono text-xs tabular-nums text-indigo-100" aria-hidden="true">
-          {formatMs(time)} / {formatMs(duration)}
-        </span>
+      <output
+        aria-label="Playhead time"
+        className="ml-1 font-mono text-[12.5px] whitespace-nowrap text-fg tabular-nums sm:ml-2"
+      >
+        {formatClock(time, duration)}
+        <span className="text-fg-3"> / {formatClock(duration, duration)}</span>
+      </output>
+
+      <Divider />
+
+      <Segmented
+        label="Playback speed"
+        value={speed}
+        onChange={playback.setSpeed}
+        options={SPEEDS.map((s) => ({ value: s, label: <span className="font-mono text-xs">{s}×</span>, title: 'Speed ( [ and ] )' }))}
+        className="order-last w-full sm:order-none sm:w-auto"
+      />
+
+      <span className="flex-1" />
+
+      <div className="flex items-center" role="group" aria-label="Zoom">
+        <IconButton label="Zoom out (−)" onClick={onZoomOut} disabled={!zoomed} compact>
+          <ZoomOut size={16} />
+        </IconButton>
+        <IconButton label="Zoom in around the playhead (+)" onClick={onZoomIn} compact>
+          <ZoomIn size={16} />
+        </IconButton>
+        <IconButton label="Fit the whole run (0)" onClick={onFit} disabled={!zoomed} compact>
+          <Maximize2 size={15} />
+        </IconButton>
       </div>
 
-      <fieldset className="flex items-center gap-1">
-        <legend className="sr-only">Playback speed</legend>
-        <span className="mr-1 text-xs text-indigo-200/70" aria-hidden="true">
-          Speed
-        </span>
-        {SPEEDS.map((s) => (
-          <label
-            key={s}
-            className={`cursor-pointer rounded-md px-2 py-1 font-mono text-xs ring-1 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-indigo-300 ${
-              speed === s ? 'bg-indigo-400 text-indigo-950 ring-indigo-300' : 'text-indigo-100 ring-indigo-400/30 hover:bg-indigo-500/20'
-            }`}
-          >
-            <input
-              type="radio"
-              name="speed"
-              value={s}
-              checked={speed === s}
-              onChange={() => playback.setSpeed(s)}
-              className="sr-only"
-            />
-            {s}×
-          </label>
-        ))}
-      </fieldset>
     </div>
   );
 }
