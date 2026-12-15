@@ -1,0 +1,58 @@
+{
+  "schemaVersion": "1",
+  "id": "travel-run-b",
+  "title": "Travel booking, run B: fare cache + parallel search",
+  "task": "travel-booking",
+  "description": "Same request after two fixes: a fare cache in front of the flaky server and a prompt change so flights and hotels are searched in parallel.",
+  "agent": { "name": "trip-planner", "model": "atlas-large (fictional)" },
+  "startedAt": "2026-12-03T16:41:05.000Z",
+  "pricing": { "inputPerMTok": 2.5, "outputPerMTok": 10 },
+  "spans": [
+    {
+      "id": "root", "kind": "agent", "name": "trip-planner", "startMs": 0, "durationMs": 6890, "status": "ok",
+      "input": { "message": "Book me a flight from Calgary to Lisbon on Feb 12, back Feb 20, plus a hotel near Alfama under $180/night." },
+      "output": { "bookingRef": "SKY-7MV2", "flight": "SL 2207 / SL 2210", "hotel": "Casa do Miradouro (fictional)", "totalUsd": 2134.6 }
+    },
+    {
+      "id": "m1", "parentId": "root", "kind": "model", "name": "llm.generate", "note": "plan the trip (parallel tool calls)", "startMs": 0, "durationMs": 1250,
+      "tokens": { "input": 2160, "output": 190 },
+      "output": { "stop_reason": "tool_use", "tool_calls": [{ "name": "search_flights", "arguments": { "from": "YYC", "to": "LIS", "depart": "2027-02-12", "return": "2027-02-20" } }, { "name": "search_hotels", "arguments": { "near": "Alfama, Lisbon", "checkIn": "2027-02-12", "checkOut": "2027-02-20", "maxNightlyUsd": 180 } }] }
+    },
+    {
+      "id": "t1", "parentId": "root", "kind": "tool", "name": "search_flights", "server": "fares-mcp", "startMs": 1270, "durationMs": 140, "status": "ok",
+      "note": "served from fare cache",
+      "input": { "from": "YYC", "to": "LIS", "depart": "2027-02-12", "return": "2027-02-20", "timeoutMs": 1500 },
+      "output": { "cache": "hit", "fares": [{ "id": "F1", "flights": "SL 2207 / SL 2210", "stops": 1, "priceUsd": 1188.4 }, { "id": "F2", "flights": "NA 88 / NA 91", "stops": 2, "priceUsd": 1032.0 }, { "id": "F3", "flights": "SL 2211 / SL 2214", "stops": 1, "priceUsd": 1259.9 }] }
+    },
+    {
+      "id": "t5", "parentId": "root", "kind": "tool", "name": "search_hotels", "server": "stays-mcp", "startMs": 1270, "durationMs": 710,
+      "input": { "near": "Alfama, Lisbon", "checkIn": "2027-02-12", "checkOut": "2027-02-20", "maxNightlyUsd": 180 },
+      "output": { "hotels": [{ "id": "HT-31", "name": "Casa do Miradouro (fictional)", "nightlyUsd": 118.25 }, { "id": "HT-07", "name": "Pátio Azul (fictional)", "nightlyUsd": 164.0 }] }
+    },
+    {
+      "id": "m2", "parentId": "root", "kind": "model", "name": "llm.generate", "note": "choose fare and hotel", "startMs": 2000, "durationMs": 1180,
+      "tokens": { "input": 3010, "output": 150 },
+      "output": { "stop_reason": "tool_use", "tool_calls": [{ "name": "hold_seat", "arguments": { "fareId": "F1" } }] }
+    },
+    {
+      "id": "t4", "parentId": "root", "kind": "tool", "name": "hold_seat", "server": "fares-mcp", "startMs": 3200, "durationMs": 540,
+      "input": { "fareId": "F1" },
+      "output": { "holdId": "H-1177", "expiresInMin": 20 }
+    },
+    {
+      "id": "m3", "parentId": "root", "kind": "model", "name": "llm.generate", "note": "assemble the booking", "startMs": 3760, "durationMs": 1180,
+      "tokens": { "input": 3390, "output": 170 },
+      "output": { "stop_reason": "tool_use", "tool_calls": [{ "name": "create_booking", "arguments": { "holdId": "H-1177", "hotelId": "HT-31" } }] }
+    },
+    {
+      "id": "t6", "parentId": "root", "kind": "tool", "name": "create_booking", "server": "fares-mcp", "startMs": 4960, "durationMs": 590,
+      "input": { "holdId": "H-1177", "hotelId": "HT-31" },
+      "output": { "bookingRef": "SKY-7MV2", "totalUsd": 2134.6 }
+    },
+    {
+      "id": "m4", "parentId": "root", "kind": "model", "name": "llm.generate", "note": "summarize for the traveller", "startMs": 5570, "durationMs": 1320,
+      "tokens": { "input": 3640, "output": 230 },
+      "output": { "stop_reason": "end_turn", "text": "You're booked: SL 2207 out on Feb 12, SL 2210 back on Feb 20, and 8 nights at Casa do Miradouro. Total $2,134.60, ref SKY-7MV2." }
+    }
+  ]
+}

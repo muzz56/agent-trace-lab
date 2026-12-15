@@ -1,0 +1,69 @@
+{
+  "schemaVersion": "1",
+  "id": "travel-run-a",
+  "title": "Travel booking, run A: flaky fares API",
+  "task": "travel-booking",
+  "description": "The fares server times out twice. The agent retries with backoff, then books. Hotel search runs only after the flight is held.",
+  "agent": { "name": "trip-planner", "model": "atlas-large (fictional)" },
+  "startedAt": "2026-12-02T09:15:40.000Z",
+  "pricing": { "inputPerMTok": 2.5, "outputPerMTok": 10 },
+  "spans": [
+    {
+      "id": "root", "kind": "agent", "name": "trip-planner", "startMs": 0, "durationMs": 14800, "status": "ok",
+      "input": { "message": "Book me a flight from Calgary to Lisbon on Feb 12, back Feb 20, plus a hotel near Alfama under $180/night." },
+      "output": { "bookingRef": "SKY-4QX9", "flight": "SL 2207 / SL 2210", "hotel": "Casa do Miradouro (fictional)", "totalUsd": 2134.6 }
+    },
+    {
+      "id": "m1", "parentId": "root", "kind": "model", "name": "llm.generate", "note": "plan the trip", "startMs": 0, "durationMs": 1300,
+      "tokens": { "input": 2100, "output": 140 },
+      "output": { "stop_reason": "tool_use", "tool_calls": [{ "name": "search_flights", "arguments": { "from": "YYC", "to": "LIS", "depart": "2027-02-12", "return": "2027-02-20" } }] }
+    },
+    {
+      "id": "t1", "parentId": "root", "kind": "tool", "name": "search_flights", "server": "fares-mcp", "attempt": 1, "startMs": 1320, "durationMs": 3000, "status": "error",
+      "input": { "from": "YYC", "to": "LIS", "depart": "2027-02-12", "return": "2027-02-20", "timeoutMs": 3000 },
+      "error": { "code": "UPSTREAM_TIMEOUT", "message": "fares provider did not answer within 3000 ms" }
+    },
+    {
+      "id": "t2", "parentId": "root", "kind": "tool", "name": "search_flights", "server": "fares-mcp", "attempt": 2, "retryOf": "t1", "startMs": 4820, "durationMs": 3000, "status": "error",
+      "note": "retry after 500 ms backoff",
+      "input": { "from": "YYC", "to": "LIS", "depart": "2027-02-12", "return": "2027-02-20", "timeoutMs": 3000 },
+      "error": { "code": "UPSTREAM_TIMEOUT", "message": "fares provider did not answer within 3000 ms" }
+    },
+    {
+      "id": "t3", "parentId": "root", "kind": "tool", "name": "search_flights", "server": "fares-mcp", "attempt": 3, "retryOf": "t1", "startMs": 8820, "durationMs": 820, "status": "ok",
+      "note": "retry after 1000 ms backoff",
+      "input": { "from": "YYC", "to": "LIS", "depart": "2027-02-12", "return": "2027-02-20", "timeoutMs": 3000 },
+      "output": { "fares": [{ "id": "F1", "flights": "SL 2207 / SL 2210", "stops": 1, "priceUsd": 1188.4 }, { "id": "F2", "flights": "NA 88 / NA 91", "stops": 2, "priceUsd": 1032.0 }, { "id": "F3", "flights": "SL 2211 / SL 2214", "stops": 1, "priceUsd": 1259.9 }] }
+    },
+    {
+      "id": "m2", "parentId": "root", "kind": "model", "name": "llm.generate", "note": "choose a fare (two error results in context)", "startMs": 9660, "durationMs": 1240,
+      "tokens": { "input": 3480, "output": 160 },
+      "output": { "stop_reason": "tool_use", "tool_calls": [{ "name": "hold_seat", "arguments": { "fareId": "F1" } }] }
+    },
+    {
+      "id": "t4", "parentId": "root", "kind": "tool", "name": "hold_seat", "server": "fares-mcp", "startMs": 10920, "durationMs": 560,
+      "input": { "fareId": "F1" },
+      "output": { "holdId": "H-0931", "expiresInMin": 20 }
+    },
+    {
+      "id": "t5", "parentId": "root", "kind": "tool", "name": "search_hotels", "server": "stays-mcp", "startMs": 11500, "durationMs": 740,
+      "input": { "near": "Alfama, Lisbon", "checkIn": "2027-02-12", "checkOut": "2027-02-20", "maxNightlyUsd": 180 },
+      "output": { "hotels": [{ "id": "HT-31", "name": "Casa do Miradouro (fictional)", "nightlyUsd": 118.25 }, { "id": "HT-07", "name": "Pátio Azul (fictional)", "nightlyUsd": 164.0 }] }
+    },
+    {
+      "id": "m3", "parentId": "root", "kind": "model", "name": "llm.generate", "note": "assemble the booking", "startMs": 12260, "durationMs": 1240,
+      "tokens": { "input": 4020, "output": 180 },
+      "output": { "stop_reason": "tool_use", "tool_calls": [{ "name": "create_booking", "arguments": { "holdId": "H-0931", "hotelId": "HT-31" } }] }
+    },
+    {
+      "id": "t6", "parentId": "root", "kind": "tool", "name": "create_booking", "server": "fares-mcp", "startMs": 13520, "durationMs": 580,
+      "input": { "holdId": "H-0931", "hotelId": "HT-31" },
+      "output": { "bookingRef": "SKY-4QX9", "totalUsd": 2134.6 }
+    },
+    {
+      "id": "m4", "parentId": "root", "kind": "model", "name": "llm.generate", "note": "summarize for the traveller", "startMs": 14120, "durationMs": 680,
+      "tokens": { "input": 4310, "output": 230 },
+      "output": { "stop_reason": "end_turn", "text": "You're booked: SL 2207 out on Feb 12, SL 2210 back on Feb 20, and 8 nights at Casa do Miradouro. Total $2,134.60, ref SKY-4QX9." }
+    }
+  ]
+}

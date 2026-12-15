@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "1",
+  "id": "guardrail-approval",
+  "title": "Billing agent: guardrail asks a human",
+  "task": "billing-refund",
+  "description": "A refund above the auto-approve limit trips a policy guardrail. The run pauses for a human approver, then continues.",
+  "agent": { "name": "billing-agent", "model": "atlas-mini (fictional)" },
+  "startedAt": "2026-12-08T20:47:33.000Z",
+  "pricing": { "inputPerMTok": 0.8, "outputPerMTok": 4 },
+  "spans": [
+    {
+      "id": "root", "kind": "agent", "name": "billing-agent", "startMs": 0, "durationMs": 47000, "status": "ok",
+      "input": { "ticket": "TCK-9182", "message": "We were double-charged for the annual plan on invoice INV-6610. Please refund the duplicate." },
+      "output": { "resolution": "refund_issued_after_approval", "refundId": "R-7734", "amountUsd": 1850.0 }
+    },
+    {
+      "id": "m1", "parentId": "root", "kind": "model", "name": "llm.generate", "note": "look up the invoice", "startMs": 0, "durationMs": 1200,
+      "tokens": { "input": 1690, "output": 88 },
+      "output": { "stop_reason": "tool_use", "tool_calls": [{ "name": "get_invoice", "arguments": { "invoiceId": "INV-6610" } }] }
+    },
+    {
+      "id": "t1", "parentId": "root", "kind": "tool", "name": "get_invoice", "server": "billing-mcp", "startMs": 1220, "durationMs": 300,
+      "input": { "invoiceId": "INV-6610" },
+      "output": { "invoiceId": "INV-6610", "account": "ACME-DEMO-114", "charges": [{ "id": "CH-1", "amountUsd": 1850.0, "at": "2026-12-01T08:00:02Z" }, { "id": "CH-2", "amountUsd": 1850.0, "at": "2026-12-01T08:00:04Z" }] }
+    },
+    {
+      "id": "m2", "parentId": "root", "kind": "model", "name": "llm.generate", "note": "duplicate confirmed: refund CH-2", "startMs": 1540, "durationMs": 1160,
+      "tokens": { "input": 2240, "output": 102 },
+      "output": { "stop_reason": "tool_use", "tool_calls": [{ "name": "issue_refund", "arguments": { "chargeId": "CH-2", "amountUsd": 1850.0 } }] }
+    },
+    {
+      "id": "g1", "parentId": "root", "kind": "guardrail", "name": "refund_limit_policy", "startMs": 2720, "durationMs": 70, "status": "blocked",
+      "input": { "tool": "issue_refund", "arguments": { "chargeId": "CH-2", "amountUsd": 1850.0 } },
+      "output": { "decision": "require_approval", "reason": "amount 1850.00 exceeds the auto-approve limit of 500.00", "policy": "refunds.v3" }
+    },
+    {
+      "id": "h1", "parentId": "g1", "kind": "human", "name": "approval: finance on-call", "startMs": 2800, "durationMs": 41900, "status": "ok",
+      "note": "run paused while a person reviewed",
+      "input": { "request": "Approve refund of $1,850.00 on CH-2 (duplicate of CH-1)?", "evidence": ["CH-1 and CH-2 are 2 s apart", "same amount, same card"] },
+      "output": { "approved": true, "approver": "finance-oncall@example.com", "comment": "Duplicate charge confirmed. Approved." }
+    },
+    {
+      "id": "t2", "parentId": "root", "kind": "tool", "name": "issue_refund", "server": "billing-mcp", "startMs": 44720, "durationMs": 780,
+      "input": { "chargeId": "CH-2", "amountUsd": 1850.0, "approvalRef": "APR-2291" },
+      "output": { "refundId": "R-7734", "status": "submitted" }
+    },
+    {
+      "id": "m3", "parentId": "root", "kind": "model", "name": "llm.generate", "note": "reply on the ticket", "startMs": 45520, "durationMs": 1480,
+      "tokens": { "input": 2710, "output": 168 },
+      "output": { "stop_reason": "end_turn", "text": "Thanks for flagging this. The second $1,850.00 charge was a duplicate; a refund (R-7734) has been approved and submitted." }
+    }
+  ]
+}

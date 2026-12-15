@@ -1,0 +1,63 @@
+{
+  "schemaVersion": "1",
+  "id": "support-refund",
+  "title": "Support agent: damaged-item refund",
+  "task": "support-refund",
+  "description": "A customer reports a damaged jacket. The agent finds the customer and order, checks the refund policy (two tools in parallel) and issues a refund.",
+  "agent": { "name": "helpdesk-agent", "model": "atlas-large (fictional)" },
+  "startedAt": "2026-11-30T14:02:11.000Z",
+  "pricing": { "inputPerMTok": 2.5, "outputPerMTok": 10 },
+  "spans": [
+    {
+      "id": "root", "kind": "agent", "name": "helpdesk-agent", "startMs": 0, "durationMs": 6150, "status": "ok",
+      "input": { "channel": "chat", "message": "Hi, my Lumen trail jacket arrived with a torn seam. Order was last week. Can I get a refund? - jordan.lee@example.com" },
+      "output": { "resolution": "refund_issued", "refundId": "R-5521", "amount": 64.0, "currency": "USD" }
+    },
+    {
+      "id": "m1", "parentId": "root", "kind": "model", "name": "llm.generate", "note": "plan: identify the customer", "startMs": 0, "durationMs": 1150,
+      "tokens": { "input": 1840, "output": 96 },
+      "input": { "messages": [{ "role": "system", "content": "You are Lumen Outfitters' support agent. Use tools; never guess order data." }, { "role": "user", "content": "…my Lumen trail jacket arrived with a torn seam…" }] },
+      "output": { "stop_reason": "tool_use", "tool_calls": [{ "name": "lookup_customer", "arguments": { "email": "jordan.lee@example.com" } }] }
+    },
+    {
+      "id": "t1", "parentId": "root", "kind": "tool", "name": "lookup_customer", "server": "crm-mcp", "startMs": 1180, "durationMs": 240,
+      "input": { "email": "jordan.lee@example.com" },
+      "output": { "customerId": "C-20481", "name": "Jordan Lee", "tier": "gold", "since": "2021-03-14" }
+    },
+    {
+      "id": "t2", "parentId": "root", "kind": "tool", "name": "list_orders", "server": "commerce-mcp", "startMs": 1430, "durationMs": 380,
+      "input": { "customerId": "C-20481", "limit": 3 },
+      "output": { "orders": [{ "orderId": "O-77812", "placed": "2026-11-24", "total": 64.0, "items": ["Lumen trail jacket (M)"] }, { "orderId": "O-75190", "placed": "2026-09-02", "total": 18.5, "items": ["Wool socks x2"] }] }
+    },
+    {
+      "id": "m2", "parentId": "root", "kind": "model", "name": "llm.generate", "note": "check eligibility (parallel tool calls)", "startMs": 1830, "durationMs": 1070,
+      "tokens": { "input": 2410, "output": 120 },
+      "output": { "stop_reason": "tool_use", "tool_calls": [{ "name": "get_order", "arguments": { "orderId": "O-77812" } }, { "name": "get_refund_policy", "arguments": { "category": "apparel" } }] }
+    },
+    {
+      "id": "t3", "parentId": "root", "kind": "tool", "name": "get_order", "server": "commerce-mcp", "startMs": 2920, "durationMs": 260,
+      "input": { "orderId": "O-77812" },
+      "output": { "orderId": "O-77812", "status": "delivered", "deliveredOn": "2026-11-28", "paymentMethod": "card", "refundable": true }
+    },
+    {
+      "id": "t4", "parentId": "root", "kind": "tool", "name": "get_refund_policy", "server": "docs-mcp", "startMs": 2920, "durationMs": 130,
+      "input": { "category": "apparel" },
+      "output": { "windowDays": 30, "damagedItems": "full refund, no return shipping", "autoApproveLimitUsd": 150 }
+    },
+    {
+      "id": "m3", "parentId": "root", "kind": "model", "name": "llm.generate", "note": "decide: full refund within policy", "startMs": 3200, "durationMs": 1100,
+      "tokens": { "input": 3120, "output": 140 },
+      "output": { "stop_reason": "tool_use", "tool_calls": [{ "name": "issue_refund", "arguments": { "orderId": "O-77812", "amount": 64.0, "reason": "damaged_on_arrival" } }] }
+    },
+    {
+      "id": "t5", "parentId": "root", "kind": "tool", "name": "issue_refund", "server": "payments-mcp", "startMs": 4320, "durationMs": 660,
+      "input": { "orderId": "O-77812", "amount": 64.0, "reason": "damaged_on_arrival" },
+      "output": { "refundId": "R-5521", "status": "queued", "eta": "3-5 business days" }
+    },
+    {
+      "id": "m4", "parentId": "root", "kind": "model", "name": "llm.generate", "note": "reply to the customer", "startMs": 5000, "durationMs": 1150,
+      "tokens": { "input": 3390, "output": 210 },
+      "output": { "stop_reason": "end_turn", "text": "Sorry about the torn seam, Jordan. I've issued a full refund of $64.00 to your card (ref R-5521). It should appear in 3-5 business days, and there's no need to send the jacket back." }
+    }
+  ]
+}

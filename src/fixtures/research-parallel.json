@@ -1,0 +1,72 @@
+{
+  "schemaVersion": "1",
+  "id": "research-parallel",
+  "title": "Research agent: parallel search and fetch",
+  "task": "research-brief",
+  "description": "A research agent fans out three searches at once, fetches three sources in parallel (one returns 404 and is skipped), saves notes and writes a brief.",
+  "agent": { "name": "research-agent", "model": "atlas-large (fictional)" },
+  "startedAt": "2026-12-05T11:20:00.000Z",
+  "pricing": { "inputPerMTok": 2.5, "outputPerMTok": 10 },
+  "spans": [
+    {
+      "id": "root", "kind": "agent", "name": "research-agent", "startMs": 0, "durationMs": 11150, "status": "ok",
+      "input": { "message": "Write a one-page brief on rooftop gardens for our city council pitch: water use, cost, and yield." },
+      "output": { "noteId": "N-3310", "words": 412, "sourcesUsed": 2, "sourcesSkipped": 1 }
+    },
+    {
+      "id": "m1", "parentId": "root", "kind": "model", "name": "llm.generate", "note": "plan: three searches at once", "startMs": 0, "durationMs": 1400,
+      "tokens": { "input": 1520, "output": 210 },
+      "output": { "stop_reason": "tool_use", "tool_calls": [{ "name": "web_search", "arguments": { "q": "rooftop garden water retention study" } }, { "name": "web_search", "arguments": { "q": "green roof installation cost per square meter" } }, { "name": "web_search", "arguments": { "q": "urban rooftop farm yield per season" } }] }
+    },
+    {
+      "id": "t1", "parentId": "root", "kind": "tool", "name": "web_search", "server": "search-mcp", "startMs": 1420, "durationMs": 1260,
+      "input": { "q": "rooftop garden water retention study" },
+      "output": { "results": [{ "title": "Retention on extensive green roofs (fictional journal)", "url": "https://example.org/papers/retention" }] }
+    },
+    {
+      "id": "t2", "parentId": "root", "kind": "tool", "name": "web_search", "server": "search-mcp", "startMs": 1420, "durationMs": 1700,
+      "input": { "q": "green roof installation cost per square meter" },
+      "output": { "results": [{ "title": "Green roof cost survey 2026 (fictional)", "url": "https://example.org/reports/cost-survey" }] }
+    },
+    {
+      "id": "t3", "parentId": "root", "kind": "tool", "name": "web_search", "server": "search-mcp", "startMs": 1420, "durationMs": 820,
+      "input": { "q": "urban rooftop farm yield per season" },
+      "output": { "results": [{ "title": "Seasonal yields from twelve rooftop farms (fictional)", "url": "https://example.org/blog/rooftop-yields" }] }
+    },
+    {
+      "id": "m2", "parentId": "root", "kind": "model", "name": "llm.generate", "note": "pick sources, fetch in parallel", "startMs": 3140, "durationMs": 1160,
+      "tokens": { "input": 2480, "output": 190 },
+      "output": { "stop_reason": "tool_use", "tool_calls": [{ "name": "fetch_page", "arguments": { "url": "https://example.org/papers/retention" } }, { "name": "fetch_page", "arguments": { "url": "https://example.org/reports/cost-survey" } }, { "name": "fetch_page", "arguments": { "url": "https://example.org/blog/rooftop-yields" } }] }
+    },
+    {
+      "id": "t4", "parentId": "root", "kind": "tool", "name": "fetch_page", "server": "web-mcp", "startMs": 4320, "durationMs": 780,
+      "input": { "url": "https://example.org/papers/retention" },
+      "output": { "status": 200, "chars": 18240, "excerpt": "Extensive roofs held 40-60% of annual rainfall in the (fictional) test sites…" }
+    },
+    {
+      "id": "t5", "parentId": "root", "kind": "tool", "name": "fetch_page", "server": "web-mcp", "startMs": 4320, "durationMs": 2580, "status": "error",
+      "input": { "url": "https://example.org/reports/cost-survey" },
+      "error": { "code": "HTTP_404", "message": "page not found; the agent decided not to retry and used the search snippet instead" }
+    },
+    {
+      "id": "t6", "parentId": "root", "kind": "tool", "name": "fetch_page", "server": "web-mcp", "startMs": 4320, "durationMs": 1160,
+      "input": { "url": "https://example.org/blog/rooftop-yields" },
+      "output": { "status": 200, "chars": 9610, "excerpt": "Median (fictional) yield was 4.1 kg of greens per square meter per season…" }
+    },
+    {
+      "id": "m3", "parentId": "root", "kind": "model", "name": "llm.generate", "note": "extract findings, save notes", "startMs": 6920, "durationMs": 1280,
+      "tokens": { "input": 9340, "output": 380 },
+      "output": { "stop_reason": "tool_use", "tool_calls": [{ "name": "save_note", "arguments": { "title": "Rooftop gardens: findings", "bullets": 6 } }] }
+    },
+    {
+      "id": "t7", "parentId": "root", "kind": "tool", "name": "save_note", "server": "notes-mcp", "startMs": 8220, "durationMs": 240,
+      "input": { "title": "Rooftop gardens: findings", "bullets": ["Water: roofs held 40-60% of rainfall", "Yield: ~4.1 kg greens / m² / season", "Cost: survey unavailable (404), snippet only"] },
+      "output": { "noteId": "N-3310" }
+    },
+    {
+      "id": "m4", "parentId": "root", "kind": "model", "name": "llm.generate", "note": "write the brief", "startMs": 8480, "durationMs": 2670,
+      "tokens": { "input": 10120, "output": 640 },
+      "output": { "stop_reason": "end_turn", "text": "Brief: Rooftop gardens for the council (412 words). Water: extensive roofs retain 40-60% of rainfall… Cost figures are flagged as unverified because the survey page was unavailable." }
+    }
+  ]
+}
