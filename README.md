@@ -119,27 +119,34 @@ Accessibility: every span is a keyboard-reachable button with a full text descri
 
 ## Design
 
-The look is a dense developer tool in the family of browser devtools and trace viewers. It uses near-neutral graphite greys (very low chroma, no blue-black) and one acid-lime brand colour, which is kept for the playhead, focus and the primary action. No indigo or violet anywhere. Each span category has its own colour and icon. The category colours are a separate palette, tuned so every pair stays distinguishable under protanopia, deuteranopia and tritanopia simulation (OKLab ΔE ≥ 10 in dark, ≥ 7.6 in light), at 3:1 or more on every surface. They are used only for bars and icons; text uses neutral or semantic colours that pass WCAG AA.
+The look is called "Deep Ocean": a dense developer tool built from distinct panels rather than a hairline grid.
 
-| Category | Means |
-| --- | --- |
-| Agent | the run itself |
-| Model | a model turn |
-| Tool | an MCP tool call |
-| Retry | a later attempt of a tool call |
-| Error | a failed span (also hatched) |
-| Guardrail | a policy check or stop (also hatched when blocked) |
-| Human | waiting on a person |
+- **Dark:** a deep ink-teal background (`#06141A` → `#0A1C23`) with real elevation steps. Panels are `#0D2129`, cards and toolbars `#112A33`, and hover is `#17353F`. Each panel is rounded (14 px), with a soft top highlight and a gentle shadow, and sits 10 px from its neighbours.
+- **Light:** an aqua-mist background (`#E8F3F5` → `#F6FAFB`) with two large, heavily blurred colour fields behind frosted-glass panels (white at 58 %, 22 px backdrop blur). When the system asks for reduced transparency, the glass becomes solid.
+- **Accent:** one deep cyan, `#12C6DE`, used for the playhead (with a faint glow), the primary button (dark ink text), focus rings and the selected row. In light, `#0A7F91` is used for lines and focus and `#086A78` for text.
+
+Each span category has its own colour and icon, from a separate palette per theme. In both themes every pair stays distinguishable under protanopia, deuteranopia and tritanopia simulation (minimum OKLab ΔE 11.6 in dark, 8.3 in light), and every colour has at least 3:1 contrast on every surface, the selected row included. Category colours are only used for bars, icons and graph edges. Text uses neutral or semantic colours, which pass WCAG AA on every surface; axe reports no violations in either theme. Errors are also hatched, and every bar has a 4 px radius and a soft top highlight.
+
+| Category | Means | Dark | Light |
+| --- | --- | --- | --- |
+| Agent | the run itself | `#748994` | `#46585E` |
+| Model | a model turn | `#299AFF` | `#155ACF` |
+| Tool | an MCP tool call | `#90DD93` | `#0B9760` |
+| Retry | a later attempt of a tool call | `#FCF14A` | `#A87503` |
+| Error | a failed span (also hatched) | `#FD255B` | `#99052B` |
+| Guardrail | a policy check or stop (also hatched when blocked) | `#F68C02` | `#985524` |
+| Human | waiting on a person | `#F6ABED` | `#C13094` |
 
 [`docs/design-review.md`](docs/design-review.md) lists the ten biggest problems with the first version and what changed.
 
-| Before | After |
-| --- | --- |
-| ![v1 timeline, 1440 px](docs/before/timeline-1440.png) | ![v2 timeline, 1440 px, dark](docs/after/timeline-1440.png) |
-| ![v1 timeline, 375 px](docs/before/timeline-375.png) | ![v2 timeline, 375 px](docs/after/timeline-375.png) |
-| ![v1 import, 1440 px](docs/before/import-1440.png) | ![v2 import with sample schema, 1440 px](docs/after/import-1440.png) |
+| Before | After, dark | After, light |
+| --- | --- | --- |
+| ![v1 timeline, 1440 px](docs/before/timeline-1440.png) | ![Timeline, 1440 px, dark](docs/after/timeline-1440.png) | ![Timeline, 1440 px, light glass](docs/after/timeline-1440-light.png) |
+| | ![Timeline, 768 px, dark](docs/after/timeline-768.png) | ![Timeline, 768 px, light](docs/after/timeline-768-light.png) |
+| ![v1 timeline, 375 px](docs/before/timeline-375.png) | ![Timeline, 375 px, dark](docs/after/timeline-375.png) | ![Timeline, 375 px, light](docs/after/timeline-375-light.png) |
+| ![v1 import, 1440 px](docs/before/import-1440.png) | ![Import with sample schema, 1440 px](docs/after/import-1440.png) | ![Flow graph, 1440 px, light](docs/after/graph-1440-light.png) |
 
-More after shots: [light theme](docs/after/timeline-1440-light.png), [flow graph](docs/after/graph-1440-light.png), [compare at 768 px](docs/after/compare-768.png).
+More: [compare at 768 px](docs/after/compare-768.png).
 
 ## Run locally
 

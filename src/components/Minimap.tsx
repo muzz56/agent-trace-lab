@@ -16,7 +16,7 @@ type Drag =
   | { mode: 'left' | 'right' }
   | { mode: 'brush'; from: number; startX: number };
 
-const H = 36;
+const H = 40;
 
 /**
  * Overview of the whole run. The bright window is the part shown in the timeline:
@@ -74,7 +74,7 @@ export function Minimap({ rows, duration, time, view, onView }: Props) {
         onPointerUp={onUp}
         onPointerCancel={() => (drag.current = null)}
         onDoubleClick={() => onView({ start: 0, end: duration })}
-        className="relative cursor-crosshair touch-none select-none overflow-hidden rounded-md border border-line bg-surface-2"
+        className="well relative cursor-crosshair touch-none select-none overflow-hidden"
         style={{ height: H }}
         role="img"
         aria-label={`Overview of the run. Showing ${Math.round(pct(view.start))}% to ${Math.round(pct(view.end))}% of the timeline.`}
@@ -93,7 +93,7 @@ export function Minimap({ rows, duration, time, view, onView }: Props) {
             }}
           />
         ))}
-        <span className="pointer-events-none absolute inset-y-0 w-px bg-brand-line" style={{ left: `${pct(time)}%` }} />
+        <span className="playhead pointer-events-none absolute inset-y-0 w-px" style={{ left: `${pct(time)}%` }} />
         {!isFull && (
           <>
             <span className="pointer-events-none absolute inset-y-0 left-0 bg-bg/60" style={{ width: `${pct(view.start)}%` }} />
@@ -103,7 +103,7 @@ export function Minimap({ rows, duration, time, view, onView }: Props) {
         <span
           data-part="window"
           className={`absolute inset-y-0 border-x ${
-            isFull ? 'border-transparent' : 'cursor-grab border-fg-2 bg-fg/[0.04] active:cursor-grabbing'
+            isFull ? 'border-transparent' : 'cursor-grab rounded-[3px] border-brand-line bg-brand-soft active:cursor-grabbing'
           }`}
           style={{ left: `${pct(view.start)}%`, width: `${pct(view.end - view.start)}%` }}
         >

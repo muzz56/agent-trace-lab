@@ -77,7 +77,7 @@ export function Ruler({ view, width, duration, time, onSeek, onScrub }: Props) {
       ))}
       {headIn && (
         <span aria-hidden="true" className="pointer-events-none absolute inset-y-0" style={{ left: `${x(time)}%` }}>
-          <span className="absolute inset-y-0 w-px -translate-x-1/2 bg-brand-line" />
+          <span className="playhead absolute inset-y-0 w-px -translate-x-1/2" />
           <svg width="9" height="6" viewBox="0 0 9 6" className="absolute top-0 -translate-x-1/2">
             <path d="M0 0h9L4.5 6z" fill="var(--brand-line)" />
           </svg>

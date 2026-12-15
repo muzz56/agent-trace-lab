@@ -143,7 +143,7 @@ export function ImportPanel({ onImport, existingIds }: Props) {
           }}
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
-          className={`rounded-lg border border-dashed transition-colors ${
+          className={`card overflow-hidden border border-dashed transition-colors ${
             dragging ? 'border-brand-line bg-brand-soft' : 'border-line-strong'
           }`}
         >
@@ -159,7 +159,7 @@ export function ImportPanel({ onImport, existingIds }: Props) {
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="h-11 flex-1 rounded-md px-3 text-sm font-medium text-fg ring-1 ring-line-strong hover:bg-surface-3 sm:h-8 sm:flex-none"
+                className="h-11 flex-1 rounded-lg bg-surface-2 px-3 text-sm font-medium text-fg ring-1 ring-line-strong transition-colors hover:bg-surface-3 sm:h-8 sm:flex-none"
               >
                 Choose file…
               </button>
@@ -169,7 +169,7 @@ export function ImportPanel({ onImport, existingIds }: Props) {
                   setText(JSON.stringify(SAMPLE_TRACE, null, 2));
                   setIssues(null);
                 }}
-                className="h-11 flex-1 rounded-md px-3 text-sm font-medium text-fg ring-1 ring-line-strong hover:bg-surface-3 sm:h-8 sm:flex-none"
+                className="h-11 flex-1 rounded-lg bg-surface-2 px-3 text-sm font-medium text-fg ring-1 ring-line-strong transition-colors hover:bg-surface-3 sm:h-8 sm:flex-none"
               >
                 Paste the sample
               </button>
@@ -187,7 +187,7 @@ export function ImportPanel({ onImport, existingIds }: Props) {
             aria-describedby={`${helpId}${issues ? ` ${errorsId}` : ''}`}
             aria-invalid={issues ? true : undefined}
             placeholder={'{\n  "schemaVersion": "1",\n  "id": "my-run",\n  "spans": [ … ]\n}'}
-            className="scroll-thin block w-full resize-y rounded-b-lg bg-surface p-4 font-mono text-[12.5px] leading-relaxed text-fg placeholder:text-fg-3 focus-visible:outline-offset-[-2px]"
+            className="scroll-thin block w-full resize-y bg-well p-4 font-mono text-[12.5px] leading-relaxed text-fg placeholder:text-fg-3 focus-visible:outline-offset-[-2px]"
           />
           <input
             ref={fileRef}
@@ -209,7 +209,7 @@ export function ImportPanel({ onImport, existingIds }: Props) {
             type="button"
             onClick={() => validate(text)}
             disabled={!text.trim()}
-            className="h-11 rounded-md bg-brand px-4 text-sm font-semibold text-brand-ink transition-[filter] hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-40 sm:h-9"
+            className="h-11 rounded-lg bg-brand px-4 text-sm font-semibold text-brand-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_1px_2px_rgb(0_0_0/0.25)] transition-[filter,box-shadow] hover:brightness-110 hover:shadow-[var(--brand-glow)] disabled:cursor-not-allowed disabled:opacity-40 sm:h-9"
           >
             Validate and open
           </button>
@@ -240,7 +240,7 @@ export function ImportPanel({ onImport, existingIds }: Props) {
         <h2 id="schema-title" className="flex items-center gap-2 text-sm font-semibold">
           <FileJson size={15} className="text-fg-3" aria-hidden="true" /> Schema at a glance
         </h2>
-        <dl className="divide-y divide-line border-y border-line text-sm">
+        <dl className="card divide-y divide-line px-3 text-sm">
           {FIELDS.map(([k, v]) => (
             <div key={k} className="grid grid-cols-[124px_1fr] gap-3 py-1.5">
               <dt className="font-mono text-[12px] text-fg">{k}</dt>
@@ -250,7 +250,7 @@ export function ImportPanel({ onImport, existingIds }: Props) {
         </dl>
         <p className="text-xs text-fg-3">
           Times are milliseconds from the start of the run. The full reference is in the{' '}
-          <a className="text-info underline-offset-2 hover:underline" href="https://github.com/muzz56/agent-trace-lab#trace-schema">
+          <a className="text-brand-text underline underline-offset-2" href="https://github.com/muzz56/agent-trace-lab#trace-schema">
             README
           </a>
           .

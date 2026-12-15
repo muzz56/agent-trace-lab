@@ -457,9 +457,9 @@ function Shell() {
   const isImported = imported.some((t) => t.id === trace.id);
 
   const timelineHeader = (
-    <div className="px-4 pt-4 pb-3 sm:px-5">
+    <div className="px-4 pt-4 pb-3 sm:px-5 sm:pt-5">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-3">
-        <span className="rounded-[3px] bg-surface-3 px-1.5 font-mono text-[11px] leading-[18px] text-fg-2">{trace.task}</span>
+        <span className="rounded-[5px] bg-brand-soft px-1.5 font-mono text-[11px] leading-[18px] text-brand-text">{trace.task}</span>
         {recorded && <span>Recorded {recorded}</span>}
         {isImported && (
           <>
@@ -471,7 +471,7 @@ function Shell() {
         )}
       </p>
       <div className="mt-1.5 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <h1 className="text-xl font-semibold tracking-[-0.02em] text-fg">{trace.title}</h1>
+        <h1 className="text-xl font-semibold tracking-[-0.02em] text-balance text-fg">{trace.title}</h1>
         <Segmented
           label="Layout"
           value={layout}
@@ -510,7 +510,7 @@ function Shell() {
   );
 
   const legend = (
-    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 px-4 py-2 text-xs text-fg-2 sm:px-5">
+    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 px-4 py-2.5 text-xs text-fg-2 sm:px-5">
       {CATEGORIES.filter((cat) => categoryCounts.has(cat)).map((cat) => {
         const Icon = CAT_ICON[cat];
         return (
@@ -536,9 +536,9 @@ function Shell() {
   const selectedSpan = trace.spans.find((s) => s.id === selectedId) ?? null;
 
   const timeline = (
-    <div className={isWide ? 'flex h-full min-h-0 flex-col' : ''}>
+    <section aria-label="Timeline" className={`panel ${isWide ? 'flex h-full min-h-0 flex-col overflow-hidden' : ''}`}>
       {timelineHeader}
-      <div className="border-t border-line">
+      <div className="card mx-2 sm:mx-3">
         <PlaybackBar
           playback={playback}
           duration={duration}
@@ -548,8 +548,10 @@ function Shell() {
           onFit={fit}
         />
       </div>
-      <Counters trace={trace} time={playback.time} />
-      <div className="px-4 pt-3 sm:px-5">
+      <div className="px-2 pt-2 sm:px-3">
+        <Counters trace={trace} time={playback.time} />
+      </div>
+      <div className="px-2 pt-2 sm:px-3">
         <Minimap
           rows={rows}
           duration={duration}
@@ -564,7 +566,7 @@ function Shell() {
       {legend}
       <div
         ref={timelineRef}
-        className={`scroll-mt-2 border-t border-line bg-surface ${isWide ? 'scroll-thin min-h-0 flex-1 overflow-y-auto' : ''}`}
+        className={`card mx-2 mb-2 scroll-mt-2 sm:mx-3 sm:mb-3 ${isWide ? 'scroll-thin min-h-0 flex-1 overflow-y-auto' : 'overflow-clip'}`}
       >
         {layout === 'waterfall' ? (
           <Waterfall
@@ -585,16 +587,16 @@ function Shell() {
           </div>
         )}
       </div>
-    </div>
+    </section>
   );
 
   const details = (
     <aside
       ref={detailsRef}
       aria-label="Span details"
-      className={`scroll-mt-2 bg-surface ${isWide ? 'scroll-thin h-full overflow-y-auto' : 'border-t border-line'}`}
+      className={`panel scroll-mt-2 ${isWide ? 'scroll-thin h-full overflow-y-auto' : 'overflow-clip'}`}
     >
-      <div className="sticky top-0 z-10 flex h-10 items-center justify-between border-b border-line bg-surface px-4">
+      <div className="glass sticky top-0 z-10 flex h-11 items-center justify-between rounded-t-[14px] border-b border-line bg-sticky px-4">
         <h2 className="text-xs font-medium text-fg-2">Span details</h2>
         {!isWide && (
           <button
@@ -622,13 +624,13 @@ function Shell() {
   );
 
   const mobileTracePicker = (
-    <div className="border-b border-line px-4 py-3">
+    <div className="panel px-3 py-3">
       <label className="block">
         <span className="mb-1 block text-xs text-fg-3">Trace</span>
         <select
           value={trace.id}
           onChange={(e) => navigate({ view: 'trace', id: e.target.value })}
-          className="h-11 w-full rounded-md border border-line-strong bg-surface px-2.5 text-sm text-fg"
+          className="h-11 w-full rounded-lg border border-line-strong bg-surface-2 px-2.5 text-sm text-fg"
         >
           <optgroup label="Recorded runs">
             {demoTraces.map((t) => (
@@ -675,7 +677,8 @@ function Shell() {
     );
 
   return (
-    <div className={isWide ? 'flex h-dvh flex-col overflow-hidden' : 'min-h-dvh'}>
+    <div className={isWide ? 'flex h-dvh flex-col gap-2.5 overflow-hidden p-2.5' : 'flex min-h-dvh flex-col gap-2 p-2'}>
+      <div className="backdrop" aria-hidden="true" />
       <a href="#main" className="sr-only z-50 rounded-md bg-fg px-3 py-2 text-bg focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Skip to content
       </a>
@@ -688,9 +691,9 @@ function Shell() {
         onPalette={() => setPaletteOpen(true)}
         onShortcuts={() => setShortcutsOpen(true)}
       />
-      <div className={isWide ? 'flex min-h-0 flex-1' : ''}>
+      <div className={isWide ? 'flex min-h-0 flex-1 gap-2.5' : 'contents'}>
         {isWide && (
-          <div className="w-60 shrink-0 border-r border-line bg-surface">
+          <div className="panel w-60 shrink-0 overflow-hidden">
             <TraceList
               demo={demoTraces}
               imported={imported}
@@ -704,13 +707,17 @@ function Shell() {
         <main
           id="main"
           tabIndex={-1}
-          className={isWide ? `flex min-h-0 min-w-0 flex-1 flex-col ${route.view === 'trace' ? '' : 'scroll-thin overflow-y-auto'}` : ''}
+          className={
+            isWide
+              ? `flex min-h-0 min-w-0 flex-1 flex-col ${route.view === 'trace' ? '' : 'panel scroll-thin overflow-y-auto'}`
+              : `flex flex-col gap-2 ${route.view === 'trace' ? '' : 'panel overflow-hidden'}`
+          }
         >
           {content}
         </main>
       </div>
       {!isWide && (
-        <footer className="space-y-1 border-t border-line px-4 py-5 text-xs leading-5 text-fg-3">
+        <footer className="space-y-1 px-3 pt-2 pb-4 text-xs leading-5 text-fg-3">
           <p>Fictional traces. Built with AI-assisted engineering (Claude Code).</p>
           <p>
             <a className="text-fg-2 underline-offset-2 hover:underline" href="https://github.com/muzz56/agent-trace-lab">

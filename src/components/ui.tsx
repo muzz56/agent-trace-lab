@@ -13,7 +13,7 @@ export const IconButton = forwardRef<HTMLButtonElement, Props>(function IconButt
       type="button"
       aria-label={label}
       title={label}
-      className={`grid h-11 w-11 shrink-0 place-items-center rounded-md text-fg-2 transition-colors hover:bg-surface-3 hover:text-fg active:bg-line disabled:pointer-events-none disabled:opacity-40 ${compact ? 'sm:h-7 sm:w-7' : 'sm:h-8 sm:w-8'} ${
+      className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg text-fg-2 transition-colors hover:bg-surface-3 hover:text-fg active:bg-line disabled:pointer-events-none disabled:opacity-40 ${compact ? 'sm:h-7 sm:w-7' : 'sm:h-8 sm:w-8'} ${
         active ? 'bg-surface-3 text-fg' : ''
       } ${className}`}
       {...rest}
@@ -37,7 +37,7 @@ export function Segmented<T extends string | number>({
   className?: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={`flex rounded-md bg-surface-2 p-0.5 ring-1 ring-line ${className}`}>
+    <div role="radiogroup" aria-label={label} className={`flex rounded-lg bg-well p-0.5 shadow-[var(--well-shadow)] ring-1 ring-line ${className}`}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -48,8 +48,8 @@ export function Segmented<T extends string | number>({
             aria-checked={on}
             title={o.title}
             onClick={() => onChange(o.value)}
-            className={`flex h-10 min-w-10 flex-1 items-center justify-center gap-1.5 rounded-[5px] px-2 text-sm whitespace-nowrap transition-colors sm:h-7 sm:min-w-0 ${
-              on ? 'bg-surface text-fg shadow-[0_1px_2px_rgb(0_0_0/0.25)] ring-1 ring-line-strong' : 'text-fg-2 hover:text-fg'
+            className={`flex h-10 min-w-10 flex-1 items-center justify-center gap-1.5 rounded-[7px] px-2 text-sm whitespace-nowrap transition-colors sm:h-7 sm:min-w-0 ${
+              on ? 'bg-surface-3 text-fg shadow-[var(--card-shadow)] ring-1 ring-line-strong' : 'text-fg-2 hover:text-fg'
             }`}
           >
             {o.label}

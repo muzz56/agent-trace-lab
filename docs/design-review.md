@@ -18,7 +18,7 @@ Checked against the shared design bar, using the first version at 375 px and 144
 ## Direction for v2
 
 A dense, keyboard-first trace viewer in the family of Chrome DevTools, Honeycomb and Linear:
-near-neutral graphite greys (very low chroma), one acid-lime brand colour used only for the playhead,
-focus and the primary action, Geist + Geist Mono, a separate seven-colour, colour-blind-safe categorical palette for span types
+distinct, elevated panels on a deep ink-teal base in dark and frosted glass over an aqua mist in light,
+one deep-cyan accent used only for the playhead, focus, the selected row and the primary action, Geist + Geist Mono, a separate seven-colour, colour-blind-safe categorical palette for span types
 that never relies on colour alone, a ruler with major and minor ticks, a minimap with a zoom window,
 a resizable split pane, ⌘K, j/k, and designed light and dark themes.

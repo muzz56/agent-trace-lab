@@ -51,7 +51,7 @@ function MiniBar({ span, max }: { span?: Span; max: number }) {
 }
 
 const selectCls =
-  'h-11 w-full rounded-md border border-line-strong bg-surface px-2.5 text-sm text-fg hover:border-fg-3 sm:h-9';
+  'h-11 w-full rounded-lg border border-line-strong bg-surface-2 px-2.5 text-sm text-fg transition-colors hover:border-fg-3 sm:h-9';
 
 function RunPicker({ label, tone, value, traces, onChange }: { label: string; tone: string; value: string; traces: Trace[]; onChange: (v: string) => void }) {
   return (
@@ -116,9 +116,9 @@ export function DiffView({ traces, aId, bId, onChange, onOpen }: Props) {
         )}
       </header>
 
-      <dl className="grid grid-cols-2 border-y border-line sm:grid-cols-3 lg:grid-cols-6">
+      <dl className="grid grid-cols-2 gap-2 px-3 sm:grid-cols-3 sm:px-5 lg:grid-cols-6">
         {metrics.map((m) => (
-          <div key={m.label} className="border-r border-b border-line px-4 py-2.5 lg:border-b-0 [&:nth-child(2n)]:border-r-0 sm:[&:nth-child(2n)]:border-r sm:[&:nth-child(3n)]:border-r-0 lg:[&:nth-child(3n)]:border-r lg:last:border-r-0">
+          <div key={m.label} className="card px-3 py-2.5">
             <dt className="text-2xs text-fg-3">{m.label}</dt>
             <dd className="font-mono text-[13px] text-fg tabular-nums">
               {m.fmt(m.a)} <span className="text-fg-3">→</span> {m.fmt(m.b)}
@@ -143,7 +143,7 @@ export function DiffView({ traces, aId, bId, onChange, onOpen }: Props) {
         <span className="text-fg-3">{counts.same} unchanged</span>
       </p>
 
-      <div className="border-t border-line">
+      <div className="card mx-2 mb-3 overflow-hidden sm:mx-5 sm:mb-5">
         <div className="hidden h-8 items-center gap-3 border-b border-line px-6 text-2xs font-medium text-fg-3 lg:grid lg:grid-cols-[16px_minmax(200px,260px)_1fr_64px_1fr_64px_minmax(140px,220px)]">
           <span aria-hidden="true" />
           <span>Span</span>

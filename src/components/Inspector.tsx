@@ -15,7 +15,7 @@ interface Props {
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[112px_1fr] items-baseline gap-3 py-1.5">
+    <div className="grid grid-cols-[104px_1fr] items-baseline gap-3 px-3 py-2">
       <dt className="text-xs text-fg-3">{label}</dt>
       <dd className="min-w-0 font-mono text-[12.5px] break-words text-fg">{children}</dd>
     </div>
@@ -26,7 +26,7 @@ const LinkButton = ({ onClick, children }: { onClick: () => void; children: Reac
   <button
     type="button"
     onClick={onClick}
-    className="inline-flex items-center gap-1 rounded text-left text-info underline-offset-2 hover:underline"
+    className="inline-flex items-center gap-1 rounded text-left text-brand-text underline-offset-2 transition-colors hover:underline"
   >
     {children}
   </button>
@@ -81,18 +81,18 @@ export function Inspector({ trace, span, onSelect, onJump }: Props) {
       </header>
 
       {span.error && (
-        <div role="note" className="rounded-md border border-danger/35 bg-danger-soft px-3 py-2">
+        <div role="note" className="rounded-[10px] border border-danger/35 bg-danger-soft px-3 py-2">
           <p className="font-mono text-xs font-semibold text-danger">{span.error.code ?? 'Error'}</p>
           <p className="mt-0.5 text-sm text-fg">{span.error.message}</p>
         </div>
       )}
       {span.status === 'blocked' && (
-        <div role="note" className="rounded-md border border-warn/35 bg-warn-soft px-3 py-2 text-sm text-fg">
+        <div role="note" className="rounded-[10px] border border-warn/35 bg-warn-soft px-3 py-2 text-sm text-fg">
           The guardrail stopped this action and asked for review before the run could continue.
         </div>
       )}
 
-      <dl className="divide-y divide-line border-y border-line">
+      <dl className="card divide-y divide-line">
         <Row label="Starts">
           <LinkButton onClick={() => onJump(span.startMs)}>
             <Crosshair size={12} aria-hidden="true" />

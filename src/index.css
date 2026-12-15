@@ -7,89 +7,130 @@
  * Themes set raw values on [data-theme]; Tailwind utilities point at them via @theme inline.
  */
 
+/*
+ * "Deep Ocean". Dark: ink-teal with real elevation steps. Light: aqua mist with frosted-glass panels.
+ * Contrast: fg, fg-2, fg-3, brand-text and the semantic colours pass WCAG AA on every surface,
+ * including the selected row. Span categories are 3:1 or more on every surface.
+ */
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  /* Graphite neutrals: very low chroma, no blue-black */
-  --bg: #0e0f11;
-  --surface: #141517;
-  --surface-2: #1a1c1f;
-  --surface-3: #212327;
-  --line: #282a2e;
-  --line-strong: #383b40;
-  --fg: #eceef0;
-  --fg-2: #adb2b8;
-  --fg-3: #8a9099;
-  /* Brand: acid lime. Used for the playhead, focus and the one primary action. */
-  --brand: #c4ef5e;
-  --brand-ink: #0e0f11;
-  --brand-soft: rgb(196 239 94 / 0.12);
-  --brand-line: #c4ef5e;
-  /* Semantic (safe for text at WCAG AA) */
-  --ok: #4fd18b;
-  --warn: #efb443;
-  --danger: #f26671;
-  --info: #67a9ff;
-  --danger-soft: rgb(242 102 113 / 0.12);
-  --warn-soft: rgb(239 180 67 / 0.12);
+  --bg: #06141a;
+  --bg-2: #0a1c23;
+  --surface: #0d2129; /* panels: sidebar, timeline, inspector */
+  --surface-2: #112a33; /* cards and toolbars inside panels */
+  --surface-3: #17353f; /* raised, hover */
+  --well: #08181e; /* inset wells: JSON, minimap */
+  --sticky: #0d2129;
+  --pop: #112a33;
+  --line: #1c3a45;
+  --line-strong: #2b4d59;
+  --edge: rgb(255 255 255 / 0.06);
+  --fg: #e4f0f2;
+  --fg-2: #a6bfc5;
+  --fg-3: #8fabb3;
+  /* Accent: deep saturated cyan. Fill for the primary action, line for playhead and focus, text for links. */
+  --brand: #12c6de;
+  --brand-ink: #031418;
+  --brand-line: #12c6de;
+  --brand-text: #6fe0f0;
+  --brand-soft: rgb(18 198 222 / 0.12);
+  --brand-glow: 0 0 0 1px rgb(18 198 222 / 0.35), 0 0 14px rgb(18 198 222 / 0.45);
+  --selected: rgb(18 198 222 / 0.1);
+  --ok: #5fd99a;
+  --warn: #f3c64f;
+  --danger: #ff7b86;
+  --info: #6fe0f0;
+  --danger-soft: rgb(255 123 134 / 0.12);
+  --warn-soft: rgb(243 198 79 / 0.12);
   /*
-   * Span categories. Graphics only (bars, icons, graph edges), never text: text uses fg or the
-   * semantic colours above. Tuned so every pair stays apart under protanopia, deuteranopia and
-   * tritanopia simulation (OKLab ΔE ≥ 10), at 3:1 or more on every surface.
+   * Span categories. Graphics only (bars, icons, graph edges), never text. Every pair stays apart
+   * under protanopia, deuteranopia and tritanopia simulation (OKLab ΔE ≥ 11.6), and each is 3:1 or
+   * more on every surface, the selected row included.
    */
-  --cat-agent: #7b8087;
-  --cat-model: #36aafe;
-  --cat-tool: #56e4bd;
-  --cat-retry: #fbe776;
-  --cat-error: #f62d3b;
-  --cat-guardrail: #fcab5c;
-  --cat-human: #ff5ecd;
-  /* JSON syntax */
-  --syn-key: #8fc1ff;
-  --syn-string: #b9e57a;
-  --syn-number: #f2b866;
-  --syn-bool: #e89ad6;
-  --syn-null: #8a9099;
-  --pop-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 0 0 1px var(--line-strong);
-  --grid: rgb(255 255 255 / 0.045);
+  --cat-agent: #748994;
+  --cat-model: #299aff;
+  --cat-tool: #90dd93;
+  --cat-retry: #fcf14a;
+  --cat-error: #fd255b;
+  --cat-guardrail: #f68c02;
+  --cat-human: #f6abed;
+  --syn-key: #8cc8ff;
+  --syn-string: #a8e6a1;
+  --syn-number: #f5c26b;
+  --syn-bool: #f3a6e6;
+  --syn-null: #8fabb3;
+  --panel-shadow: inset 0 1px 0 0 var(--edge), 0 1px 2px rgb(0 0 0 / 0.35), 0 12px 32px -16px rgb(0 0 0 / 0.7);
+  --card-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.3);
+  --well-shadow: inset 0 1px 3px rgb(0 0 0 / 0.45);
+  --pop-shadow: inset 0 1px 0 0 var(--edge), 0 24px 48px -16px rgb(0 0 0 / 0.75), 0 0 0 1px var(--line-strong);
+  --bar-hi: linear-gradient(180deg, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0) 55%);
+  --grid: rgb(255 255 255 / 0.05);
+  --blur: none;
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #f6f7f8;
-  --surface: #ffffff;
-  --surface-2: #f3f4f5;
-  --surface-3: #e9eaec;
-  --line: #e2e4e7;
-  --line-strong: #cfd2d6;
-  --fg: #0f1113;
-  --fg-2: #474c53;
-  --fg-3: #5b616a;
-  --brand: #3d6b00;
-  --brand-ink: #ffffff;
-  --brand-soft: rgb(61 107 0 / 0.09);
-  --brand-line: #4f8a00;
-  --ok: #11724a;
-  --warn: #8f5400;
-  --danger: #c02232;
-  --info: #1f62d0;
-  --danger-soft: rgb(204 41 54 / 0.08);
-  --warn-soft: rgb(168 98 0 / 0.09);
-  /* Colour-blind-safe on light surfaces: OKLab ΔE ≥ 7.6 under every simulation, ≥ 3:1 on surface-3 */
-  --cat-agent: #575c65;
-  --cat-model: #317ff8;
-  --cat-tool: #448370;
-  --cat-retry: #a67c00;
-  --cat-error: #a51d35;
-  --cat-guardrail: #a15802;
-  --cat-human: #cb4fa6;
-  --syn-key: #1f5fbf;
-  --syn-string: #3d6b00;
+  --bg: #e8f3f5;
+  --bg-2: #f6fafb;
+  --surface: rgb(255 255 255 / 0.58);
+  --surface-2: rgb(255 255 255 / 0.7);
+  --surface-3: rgb(10 127 145 / 0.075);
+  --well: rgb(226 240 243 / 0.7);
+  --sticky: rgb(247 251 252 / 0.82);
+  --pop: rgb(255 255 255 / 0.8);
+  --line: rgb(11 56 66 / 0.1);
+  --line-strong: rgb(11 56 66 / 0.2);
+  --edge: rgb(255 255 255 / 0.7);
+  --fg: #0a242b;
+  --fg-2: #2f4c54;
+  --fg-3: #466269;
+  --brand: #14b8cf;
+  --brand-ink: #042a32;
+  --brand-line: #0a7f91;
+  --brand-text: #086a78;
+  --brand-soft: rgb(10 127 145 / 0.1);
+  --brand-glow: 0 0 0 1px rgb(10 127 145 / 0.3), 0 0 12px rgb(20 184 207 / 0.4);
+  --selected: rgb(20 184 207 / 0.12);
+  --ok: #0f6e42;
+  --warn: #8a5a00;
+  --danger: #b4232f;
+  --info: #086a78;
+  --danger-soft: rgb(180 35 47 / 0.08);
+  --warn-soft: rgb(138 90 0 / 0.09);
+  /* Colour-blind-safe on the glass: OKLab ΔE ≥ 8.3 under every simulation, ≥ 3:1 on every surface */
+  --cat-agent: #46585e;
+  --cat-model: #155acf;
+  --cat-tool: #0b9760;
+  --cat-retry: #a87503;
+  --cat-error: #99052b;
+  --cat-guardrail: #985524;
+  --cat-human: #c13094;
+  --syn-key: #1d5fbf;
+  --syn-string: #3f6e1f;
   --syn-number: #a14f00;
-  --syn-bool: #a1307f;
-  --syn-null: #6b7683;
-  --pop-shadow: 0 16px 40px -12px rgb(15 17 19 / 0.25), 0 0 0 1px var(--line-strong);
-  --grid: rgb(15 17 19 / 0.05);
+  --syn-bool: #9b2f80;
+  --syn-null: #466269;
+  --panel-shadow: inset 0 0 0 1px var(--edge), 0 1px 2px rgb(16 64 76 / 0.06), 0 12px 32px -14px rgb(16 64 76 / 0.2);
+  --card-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.8), 0 1px 2px rgb(16 64 76 / 0.06);
+  --well-shadow: inset 0 1px 2px rgb(16 64 76 / 0.1);
+  --pop-shadow: inset 0 0 0 1px var(--edge), 0 24px 48px -16px rgb(16 64 76 / 0.3), 0 0 0 1px var(--line);
+  --bar-hi: linear-gradient(180deg, rgb(255 255 255 / 0.35), rgb(255 255 255 / 0) 55%);
+  --grid: rgb(11 56 66 / 0.06);
+  --blur: blur(22px) saturate(1.4);
+}
+
+/* Solid fallbacks when the system asks for less transparency */
+@media (prefers-reduced-transparency: reduce) {
+  [data-theme="light"] {
+    --surface: #f8fbfc;
+    --surface-2: #ffffff;
+    --surface-3: #e3f1f4;
+    --well: #edf5f7;
+    --sticky: #f8fbfc;
+    --pop: #ffffff;
+    --blur: none;
+  }
 }
 
 @theme inline {
@@ -100,6 +141,11 @@
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-surface-3: var(--surface-3);
+  --color-well: var(--well);
+  --color-sticky: var(--sticky);
+  --color-pop: var(--pop);
+  --color-selected: var(--selected);
+  --color-brand-text: var(--brand-text);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-fg: var(--fg);
@@ -142,21 +188,25 @@
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
+  --radius-panel: 14px;
+  --radius-card: 10px;
 
   --shadow-pop: var(--pop-shadow);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --default-transition-duration: 150ms;
+  --default-transition-duration: 180ms;
   --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html {
-  background: var(--bg);
+  min-height: 100%;
+  background: linear-gradient(160deg, var(--bg) 0%, var(--bg-2) 100%) fixed var(--bg);
 }
 
 body {
   margin: 0;
-  background: var(--bg);
+  min-height: 100dvh;
+  background: transparent;
   color: var(--fg);
   font-family: var(--font-sans);
   font-size: 0.875rem;
@@ -181,6 +231,104 @@ kbd,
 
 ::selection {
   background: var(--brand-soft);
+}
+
+/* Elevation. Panels are distinct surfaces with a soft top highlight; in light they are frosted glass. */
+.panel {
+  background: var(--surface);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--panel-shadow);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+}
+
+.card {
+  background: var(--surface-2);
+  border-radius: var(--radius-card);
+  box-shadow: var(--card-shadow);
+}
+
+.well {
+  background: var(--well);
+  border-radius: var(--radius-card);
+  box-shadow: var(--well-shadow);
+}
+
+.glass {
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+}
+
+/* Span bars: a soft top highlight so they read as product UI, not flat blocks */
+.bar {
+  border-radius: 4px;
+  background-image: var(--bar-hi);
+}
+
+.bar.hatch {
+  background-image: var(--bar-hi), repeating-linear-gradient(-45deg, transparent 0 3px, rgb(0 0 0 / 0.3) 3px 6px);
+}
+
+[data-theme="light"] .bar.hatch {
+  background-image: var(--bar-hi), repeating-linear-gradient(-45deg, transparent 0 3px, rgb(255 255 255 / 0.5) 3px 6px);
+}
+
+.glow {
+  box-shadow: var(--brand-glow);
+}
+
+.playhead {
+  background: var(--brand-line);
+  box-shadow: 0 0 8px 0.5px var(--brand-line);
+}
+
+[data-theme="light"] .playhead {
+  box-shadow: 0 0 6px 0 rgb(20 184 207 / 0.7);
+}
+
+/* Depth behind the light theme's glass: two large, heavily blurred colour fields */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  display: none;
+}
+
+[data-theme="light"] .backdrop {
+  display: block;
+  background: radial-gradient(40vw 30vw at 70% 20%, rgb(120 190 235 / 0.28), transparent 70%);
+}
+
+.backdrop::before,
+.backdrop::after {
+  content: "";
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(60px);
+}
+
+.backdrop::before {
+  width: 52vw;
+  height: 52vw;
+  left: -12vw;
+  top: -18vw;
+  background: radial-gradient(circle, rgb(20 184 207 / 0.55), rgb(20 184 207 / 0) 70%);
+}
+
+.backdrop::after {
+  width: 56vw;
+  height: 56vw;
+  right: -14vw;
+  bottom: -22vw;
+  background: radial-gradient(circle, rgb(64 196 168 / 0.5), rgb(64 196 168 / 0) 70%);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .backdrop {
+    display: none !important;
+  }
 }
 
 /* Hatching for failed and blocked spans: pattern plus colour, so state never depends on colour alone. */

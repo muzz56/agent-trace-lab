@@ -97,7 +97,7 @@ export function CommandPalette({ open, onClose, commands }: Props) {
         aria-modal="true"
         aria-label="Command palette"
         onMouseDown={(e) => e.stopPropagation()}
-        className="anim-pop mx-auto flex max-h-[70vh] w-full max-w-[600px] flex-col overflow-hidden rounded-lg bg-surface shadow-pop"
+        className="anim-pop mx-auto flex max-h-[70vh] w-full max-w-[600px] flex-col overflow-hidden rounded-[14px] bg-pop shadow-pop glass"
       >
         <div className="flex items-center gap-2.5 border-b border-line px-3.5">
           <Search size={16} className="shrink-0 text-fg-3" aria-hidden="true" />
@@ -151,7 +151,7 @@ export function CommandPalette({ open, onClose, commands }: Props) {
                   onMouseMove={() => setActive(index)}
                   onClick={() => runAt(index)}
                   className={`flex min-h-10 cursor-pointer items-center gap-3 rounded-md px-2.5 py-1.5 text-sm sm:min-h-9 ${
-                    index === active ? 'bg-surface-3 text-fg' : 'text-fg-2'
+                    index === active ? 'bg-selected text-fg' : 'text-fg-2'
                   }`}
                 >
                   <span className="grid w-4 shrink-0 place-items-center text-fg-3" aria-hidden="true">

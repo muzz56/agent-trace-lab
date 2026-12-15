@@ -70,7 +70,7 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
         aria-modal="true"
         aria-labelledby="shortcuts-title"
         onMouseDown={(e) => e.stopPropagation()}
-        className="anim-pop max-h-[85vh] w-full max-w-[640px] overflow-y-auto rounded-lg bg-surface shadow-pop"
+        className="anim-pop max-h-[85vh] w-full max-w-[640px] overflow-y-auto rounded-[14px] bg-pop shadow-pop glass"
       >
         <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
           <h2 id="shortcuts-title" className="text-base font-semibold tracking-[-0.01em]">

@@ -61,13 +61,13 @@ export function JsonView({ value, label, maxHeightClass = 'max-h-80' }: Props) {
     }
   };
   return (
-    <section aria-label={label} className="overflow-hidden rounded-md border border-line">
-      <div className="flex h-8 items-center justify-between border-b border-line bg-surface-2 pr-1 pl-3">
-        <h4 className="text-xs font-medium text-fg-2">{label}</h4>
+    <section aria-label={label}>
+      <div className="flex h-8 items-center justify-between pr-0 pl-0.5">
+        <h3 className="text-xs font-medium text-fg-2">{label}</h3>
         <button
           type="button"
           onClick={copy}
-          className="flex h-7 items-center gap-1.5 rounded px-2 text-2xs text-fg-3 hover:bg-surface-3 hover:text-fg"
+          className="flex h-7 items-center gap-1.5 rounded-md px-2 text-2xs text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg"
           aria-label={`Copy ${label} as JSON`}
         >
           <Copy size={12} aria-hidden="true" /> Copy
@@ -76,7 +76,7 @@ export function JsonView({ value, label, maxHeightClass = 'max-h-80' }: Props) {
       <pre
         tabIndex={0}
         aria-label={`${label} JSON`}
-        className={`${maxHeightClass} scroll-thin overflow-auto bg-surface px-3 py-2.5 font-mono text-[12px] leading-[1.6] text-fg`}
+        className={`well ${maxHeightClass} scroll-thin overflow-auto px-3.5 py-3 font-mono text-[12px] leading-[1.6] text-fg`}
       >
         <code>{renderValue(value, 0, 'r')}</code>
       </pre>

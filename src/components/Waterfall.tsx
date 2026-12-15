@@ -3,7 +3,7 @@ import type { Trace } from '../trace/schema';
 import { formatMs, phaseAt, spanEnd, type Row } from '../trace/metrics';
 import { ticks as computeTicks, type View } from '../trace/axis';
 import { useWidth } from '../hooks/useWidth';
-import { CAT_BG, CAT_ICON, CAT_LABEL, CAT_TEXT, KIND_LABEL, categoryOf, statusText } from './kinds';
+import { CAT_BG, CAT_ICON, CAT_TEXT, KIND_LABEL, categoryOf, statusText } from './kinds';
 import { Ruler } from './Ruler';
 
 interface Props {
@@ -51,7 +51,7 @@ export function Waterfall({ trace, rows, duration, time, view, selectedId, onSel
   return (
     <div className="relative">
       {/* Header: column title + ruler */}
-      <div className="sticky top-0 z-10 flex items-end border-b border-line bg-surface px-3">
+      <div className="glass sticky top-0 z-10 flex items-end rounded-t-[10px] border-b border-line bg-surface-2 px-3">
         <div className="hidden shrink-0 pr-3 pb-1.5 text-2xs font-medium text-fg-3 sm:block" style={{ width: LABEL_W }}>
           Span <span className="font-mono">({rows.length})</span>
         </div>
@@ -72,7 +72,7 @@ export function Waterfall({ trace, rows, duration, time, view, selectedId, onSel
             .map((t) => (
               <span key={t.t} className="absolute inset-y-0 w-px bg-[var(--grid)]" style={{ left: `${pct(t.t)}%` }} />
             ))}
-          {playheadIn && <span className="absolute inset-y-0 z-[1] w-px bg-brand-line" style={{ left: `${pct(time)}%` }} />}
+          {playheadIn && <span className="playhead absolute inset-y-0 z-[1] w-px" style={{ left: `${pct(time)}%` }} />}
         </div>
 
         <ol ref={listRef} aria-label={`Spans in ${trace.title}`} className="relative">
@@ -92,9 +92,6 @@ export function Waterfall({ trace, rows, duration, time, view, selectedId, onSel
             const sub = [s.server, retryOf ? `retry of ${retryOf.id}` : null, s.note].filter(Boolean).join(' · ');
             const descr = [
               KIND_LABEL[s.kind],
-              s.server ? `${s.server} ${s.name}` : s.name,
-              status,
-              s.note,
               `starts ${formatMs(s.startMs)}, takes ${formatMs(s.durationMs)}`,
               phase === 'pending' ? 'not reached yet' : phase === 'running' ? 'running' : null,
             ]
@@ -108,14 +105,13 @@ export function Waterfall({ trace, rows, duration, time, view, selectedId, onSel
                   data-span={s.id}
                   tabIndex={selected ? 0 : -1}
                   aria-current={selected ? 'true' : undefined}
-                  aria-label={descr}
                   onClick={() => onSelect(s.id)}
                   onKeyDown={(e) => onRowKey(e, index)}
-                  className={`group relative flex w-full flex-col gap-1 border-b border-line/60 px-3 py-2 text-left transition-colors focus-visible:-outline-offset-2 sm:h-9 sm:flex-row sm:items-center sm:gap-0 sm:py-0 ${
-                    selected ? 'bg-surface-3' : 'hover:bg-surface-2'
+                  className={`group relative flex w-full flex-col gap-1 border-b border-line/60 px-3 py-2 text-left transition-colors duration-200 focus-visible:-outline-offset-2 sm:h-9 sm:flex-row sm:items-center sm:gap-0 sm:py-0 ${
+                    selected ? 'bg-selected' : 'hover:bg-surface-3'
                   }`}
                 >
-                  {selected && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-brand-line" />}
+                  {selected && <span aria-hidden="true" className="playhead absolute inset-y-1 left-0 w-[3px] rounded-r-full" />}
                   {/* Label */}
                   <span
                     className={`flex min-w-0 items-center gap-1.5 sm:w-[272px] sm:shrink-0 sm:pr-3 ${phase === 'pending' ? 'opacity-55' : ''}`}
@@ -157,23 +153,23 @@ export function Waterfall({ trace, rows, duration, time, view, selectedId, onSel
                     {/* planned extent */}
                     {phase !== 'done' && (
                       <span
-                        className="absolute top-1/2 h-3 -translate-y-1/2 rounded-[3px] border border-dashed border-line-strong"
+                        className="absolute top-1/2 h-3.5 -translate-y-1/2 rounded-[4px] border border-dashed border-line-strong"
                         style={{ left: `${left}%`, width: `max(3px, ${width}%)` }}
                       />
                     )}
                     {shown > 0 && (
                       <span
-                        className={`absolute top-1/2 h-3 -translate-y-1/2 rounded-[3px] ${CAT_BG[cat]} ${hatched ? 'hatch' : ''} ${
-                          s.kind === 'agent' ? 'opacity-45' : ''
-                        } ${selected ? 'ring-2 ring-fg/70 ring-offset-1 ring-offset-surface-3' : ''}`}
+                        className={`bar absolute top-1/2 h-3.5 -translate-y-1/2 transition-shadow duration-200 ${CAT_BG[cat]} ${hatched ? 'hatch' : ''} ${
+                          s.kind === 'agent' ? 'opacity-50' : ''
+                        } ${selected ? 'glow ring-1 ring-fg/80' : ''}`}
                         style={{ left: `${left}%`, width: `max(3px, ${width * shown}%)` }}
                       >
-                        {phase === 'running' && <span className="absolute inset-y-[-2px] right-0 w-0.5 rounded bg-fg" />}
+                        {phase === 'running' && <span className="playhead absolute inset-y-[-3px] right-0 w-0.5 rounded" />}
                       </span>
                     )}
                     <span
                       className={`absolute top-1/2 -translate-y-1/2 font-mono text-[10.5px] whitespace-nowrap ${
-                        labelPos === 'inside' ? 'rounded-[3px] bg-surface/90 px-1 leading-4 text-fg-2' : 'text-fg-3'
+                        labelPos === 'inside' ? 'rounded-[4px] bg-pop px-1 leading-4 text-fg-2' : 'text-fg-3'
                       }`}
                       style={
                         labelPos === 'right'
@@ -186,9 +182,9 @@ export function Waterfall({ trace, rows, duration, time, view, selectedId, onSel
                       {s.kind === 'agent' || (labelPos === 'inside' && shown < 0.5) ? '' : formatMs(s.durationMs)}
                     </span>
                     {/* mobile playhead */}
-                    {playheadIn && <span className="absolute inset-y-0 w-px bg-brand-line sm:hidden" style={{ left: `${pct(time)}%` }} />}
+                    {playheadIn && <span className="playhead absolute inset-y-0 w-px sm:hidden" style={{ left: `${pct(time)}%` }} />}
                   </span>
-                  <span className="sr-only">{CAT_LABEL[cat]}</span>
+                  <span className="sr-only">, {descr}</span>
                 </button>
               </li>
             );

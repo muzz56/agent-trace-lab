@@ -23,12 +23,12 @@ export function Counters({ trace, time }: Props) {
   return (
     <dl
       aria-label="Run totals at the playhead"
-      className="grid grid-cols-4 border-y border-line sm:grid-cols-8 [&>div:nth-child(4n)]:border-r-0 sm:[&>div:nth-child(4n)]:border-r sm:[&>div:last-child]:border-r-0 [&>div:nth-child(-n+4)]:border-b sm:[&>div:nth-child(-n+4)]:border-b-0"
+      className="grid grid-cols-4 gap-1.5 sm:grid-cols-8 sm:gap-2"
     >
       {items.map((it) => (
-        <div key={it.label} className="min-w-0 border-r border-line px-3 py-2" title={it.total ? `${it.label}: ${it.value} of ${it.total}` : undefined}>
+        <div key={it.label} className="card min-w-0 px-2.5 py-2 sm:px-3" title={it.total ? `${it.label}: ${it.value} of ${it.total}` : undefined}>
           <dt className="truncate text-2xs text-fg-3">{it.label}</dt>
-          <dd className={`truncate font-mono text-[13px] font-medium tabular-nums ${it.tone ?? 'text-fg'}`}>
+          <dd className={`mt-0.5 truncate font-mono text-[15px] leading-5 font-medium tracking-[-0.01em] tabular-nums ${it.tone ?? 'text-fg'}`}>
             {it.value}
           </dd>
         </div>

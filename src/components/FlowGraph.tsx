@@ -107,6 +107,9 @@ export function FlowGraph({ trace, time, selectedId, onSelect }: Props) {
           const progress =
             phase === 'pending' ? 0 : phase === 'done' ? 1 : (time - span.startMs) / Math.max(1, span.durationMs);
           const label = span.name.length > 20 ? `${span.name.slice(0, 19)}…` : span.name;
+          const sub = `${KIND_LABEL[span.kind]} · ${formatMs(span.durationMs)}${
+            span.status === 'error' ? ' · error' : span.status === 'blocked' ? ' · blocked' : ''
+          }${(span.attempt ?? 1) > 1 ? ` · try ${span.attempt}` : ''}`;
           return (
             <g
               key={span.id}
@@ -114,9 +117,7 @@ export function FlowGraph({ trace, time, selectedId, onSelect }: Props) {
               role="button"
               tabIndex={0}
               aria-pressed={selected}
-              aria-label={`${KIND_LABEL[span.kind]} ${span.name}${span.note ? `, ${span.note}` : ''}, ${formatMs(
-                span.durationMs,
-              )}${span.status !== 'ok' ? `, ${span.status}` : ''}`}
+              aria-label={`${label} ${sub}${label !== span.name ? `, full name ${span.name}` : ''}${span.note ? `, ${span.note}` : ''}`}
               onClick={() => onSelect(span.id)}
               onKeyDown={(e) => onKey(e, span.id)}
               className="cursor-pointer outline-none [&:focus-visible>rect.frame]:stroke-[var(--brand-line)] [&:focus-visible>rect.frame]:[stroke-width:2.5]"
@@ -126,21 +127,21 @@ export function FlowGraph({ trace, time, selectedId, onSelect }: Props) {
                 className="frame"
                 width={NODE_W}
                 height={NODE_H}
-                rx={6}
-                fill={selected ? 'var(--surface-3)' : 'var(--surface)'}
-                stroke={selected ? 'var(--fg)' : 'var(--line-strong)'}
+                rx={8}
+                fill={selected ? 'var(--selected)' : 'var(--surface-3)'}
+                stroke={selected ? 'var(--brand-line)' : 'var(--line-strong)'}
                 strokeWidth={selected ? 1.5 : 1}
                 strokeDasharray={phase === 'pending' ? '5 4' : undefined}
               />
               <rect x={0} y={0} width={3} height={NODE_H} rx={1.5} fill={color} />
               <rect x={3} y={NODE_H - 3} width={(NODE_W - 4) * progress} height={2} fill={color} opacity={0.8} />
-              <text x={14} y={21} fill="var(--fg)" fontSize={12} fontFamily="var(--font-mono)">
-                {label}
-              </text>
-              <text x={14} y={37} fill="var(--fg-3)" fontSize={10.5} fontFamily="var(--font-sans)">
-                {KIND_LABEL[span.kind]} · {formatMs(span.durationMs)}
-                {span.status === 'error' ? ' · error' : span.status === 'blocked' ? ' · blocked' : ''}
-                {(span.attempt ?? 1) > 1 ? ` · try ${span.attempt}` : ''}
+              <text>
+                <tspan x={14} y={21} fill="var(--fg)" fontSize={12} fontFamily="var(--font-mono)">
+                  {label}
+                </tspan>{' '}
+                <tspan x={14} y={37} fill="var(--fg-3)" fontSize={10.5} fontFamily="var(--font-sans)">
+                  {sub}
+                </tspan>
               </text>
             </g>
           );

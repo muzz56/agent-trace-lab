@@ -32,7 +32,7 @@ function GitHubMark() {
 
 export function TopBar({ view, onView, hrefFor, theme, onTheme, onPalette, onShortcuts }: Props) {
   const nav = (mobile: boolean) => (
-    <nav aria-label="Views" className={mobile ? 'flex border-b border-line px-2 md:hidden' : 'hidden h-full items-stretch md:flex'}>
+    <nav aria-label="Views" className={mobile ? 'flex gap-1 px-2 pb-2 md:hidden' : 'hidden items-center gap-1 md:flex'}>
       {TABS.map((t) => {
         const on = view === t.key;
         return (
@@ -44,8 +44,8 @@ export function TopBar({ view, onView, hrefFor, theme, onTheme, onPalette, onSho
               onView(t.key);
             }}
             aria-current={on ? 'page' : undefined}
-            className={`relative flex items-center gap-2 px-3 text-sm transition-colors ${mobile ? 'h-11 flex-1 justify-center' : ''} ${
-              on ? 'font-medium text-fg' : 'text-fg-2 hover:text-fg'
+            className={`relative flex items-center gap-2 rounded-lg px-3 text-sm transition-colors ${mobile ? 'h-10 flex-1 justify-center' : 'h-8'} ${
+              on ? 'bg-surface-3 font-medium text-fg shadow-[var(--card-shadow)]' : 'text-fg-2 hover:bg-surface-3/60 hover:text-fg'
             }`}
           >
             {t.label}
@@ -54,7 +54,6 @@ export function TopBar({ view, onView, hrefFor, theme, onTheme, onPalette, onSho
                 <Kbd>{t.hotkey}</Kbd>
               </span>
             )}
-            {on && <span aria-hidden="true" className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-fg" />}
           </a>
         );
       })}
@@ -62,8 +61,8 @@ export function TopBar({ view, onView, hrefFor, theme, onTheme, onPalette, onSho
   );
 
   return (
-    <header className="shrink-0 border-b border-line bg-surface">
-      <div className="flex h-14 items-center gap-2 px-3 sm:px-4 md:h-12">
+    <header className="panel shrink-0">
+      <div className="flex h-14 items-center gap-2 px-3 sm:px-3.5 md:h-[52px]">
         <a
           href={hrefFor('trace')}
           onClick={(e) => {
@@ -84,7 +83,7 @@ export function TopBar({ view, onView, hrefFor, theme, onTheme, onPalette, onSho
         <button
           type="button"
           onClick={onPalette}
-          className="hidden h-8 w-64 items-center gap-2 rounded-md bg-surface-2 px-2.5 text-sm text-fg-3 ring-1 ring-line transition-colors hover:text-fg-2 hover:ring-line-strong lg:flex"
+          className="hidden h-8 w-64 items-center gap-2 rounded-lg bg-well px-2.5 text-sm text-fg-3 shadow-[var(--well-shadow)] ring-1 ring-line transition-colors hover:text-fg-2 hover:ring-line-strong lg:flex"
         >
           <Search size={14} aria-hidden="true" />
           <span className="flex-1 text-left">Search spans and actions</span>
@@ -104,7 +103,7 @@ export function TopBar({ view, onView, hrefFor, theme, onTheme, onPalette, onSho
           href="https://github.com/muzz56/agent-trace-lab"
           aria-label="Source on GitHub"
           title="Source on GitHub"
-          className="grid h-11 w-11 place-items-center rounded-md text-fg-2 hover:bg-surface-3 hover:text-fg sm:h-8 sm:w-8"
+          className="grid h-11 w-11 place-items-center rounded-lg text-fg-2 transition-colors hover:bg-surface-3 hover:text-fg sm:h-8 sm:w-8"
         >
           <GitHubMark />
         </a>
