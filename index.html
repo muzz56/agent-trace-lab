@@ -6,7 +6,7 @@
     <title>Agent Trace Lab: a visual debugger for AI agent runs</title>
     <meta name="description" content="Play back recorded AI agent runs that call MCP-style tools: model turns, tool calls, retries, guardrails, latency, tokens and cost. Recorded demo traces, no live model calls." />
     <meta name="color-scheme" content="dark light" />
-    <meta name="theme-color" content="#0c0e10" />
+    <meta name="theme-color" content="#0e0f11" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <meta property="og:type" content="website" />
@@ -25,7 +25,7 @@
           var saved = localStorage.getItem('agent-trace-lab:theme');
           var theme = saved === 'light' || saved === 'dark' ? saved : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
           document.documentElement.dataset.theme = theme;
-          if (theme === 'light') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f5f6f7');
+          if (theme === 'light') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f6f7f8');
         } catch (e) {
           document.documentElement.dataset.theme = 'dark';
         }

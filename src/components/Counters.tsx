@@ -16,9 +16,9 @@ export function Counters({ trace, time }: Props) {
     { label: 'Cost', value: formatUsd(t.costUsd), total: formatUsd(all.costUsd) },
     { label: 'Turns', value: String(t.modelCalls), total: String(all.modelCalls) },
     { label: 'Tool calls', value: String(t.toolCalls), total: String(all.toolCalls) },
-    { label: 'Retries', value: String(t.retries), tone: t.retries ? 'text-cat-retry' : undefined },
+    { label: 'Retries', value: String(t.retries), tone: t.retries ? 'text-warn' : undefined },
     { label: 'Errors', value: String(t.errors), tone: t.errors ? 'text-danger' : undefined },
-    { label: 'Guardrails', value: String(t.blocked), tone: t.blocked ? 'text-cat-guardrail' : undefined },
+    { label: 'Guardrails', value: String(t.blocked), tone: t.blocked ? 'text-warn' : undefined },
   ];
   return (
     <dl

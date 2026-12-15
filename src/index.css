@@ -10,57 +10,61 @@
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  /* Graphite neutrals, tuned slightly cool */
-  --bg: #0c0e10;
-  --surface: #121518;
-  --surface-2: #181c20;
-  --surface-3: #1f2429;
-  --line: #252a30;
-  --line-strong: #353c44;
-  --fg: #e9ecef;
-  --fg-2: #aab2bb;
-  --fg-3: #85909b;
-  /* Brand: signal lime. Used for the playhead, focus and the one primary action. */
+  /* Graphite neutrals: very low chroma, no blue-black */
+  --bg: #0e0f11;
+  --surface: #141517;
+  --surface-2: #1a1c1f;
+  --surface-3: #212327;
+  --line: #282a2e;
+  --line-strong: #383b40;
+  --fg: #eceef0;
+  --fg-2: #adb2b8;
+  --fg-3: #8a9099;
+  /* Brand: acid lime. Used for the playhead, focus and the one primary action. */
   --brand: #c4ef5e;
-  --brand-ink: #0c0e10;
+  --brand-ink: #0e0f11;
   --brand-soft: rgb(196 239 94 / 0.12);
   --brand-line: #c4ef5e;
-  /* Semantic */
+  /* Semantic (safe for text at WCAG AA) */
   --ok: #4fd18b;
   --warn: #efb443;
   --danger: #f26671;
   --info: #67a9ff;
   --danger-soft: rgb(242 102 113 / 0.12);
   --warn-soft: rgb(239 180 67 / 0.12);
-  /* Categorical palette for span types */
-  --cat-agent: #8d98a5;
-  --cat-model: #67a9ff;
-  --cat-tool: #35cdb0;
-  --cat-retry: #efb443;
-  --cat-error: #f26671;
-  --cat-guardrail: #f08a4b;
-  --cat-human: #e77fcb;
+  /*
+   * Span categories. Graphics only (bars, icons, graph edges), never text: text uses fg or the
+   * semantic colours above. Tuned so every pair stays apart under protanopia, deuteranopia and
+   * tritanopia simulation (OKLab ΔE ≥ 10), at 3:1 or more on every surface.
+   */
+  --cat-agent: #7b8087;
+  --cat-model: #36aafe;
+  --cat-tool: #56e4bd;
+  --cat-retry: #fbe776;
+  --cat-error: #f62d3b;
+  --cat-guardrail: #fcab5c;
+  --cat-human: #ff5ecd;
   /* JSON syntax */
   --syn-key: #8fc1ff;
   --syn-string: #b9e57a;
   --syn-number: #f2b866;
   --syn-bool: #e89ad6;
-  --syn-null: #85909b;
+  --syn-null: #8a9099;
   --pop-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 0 0 1px var(--line-strong);
   --grid: rgb(255 255 255 / 0.045);
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #f5f6f7;
+  --bg: #f6f7f8;
   --surface: #ffffff;
-  --surface-2: #f3f4f6;
-  --surface-3: #e9ecef;
-  --line: #e1e4e8;
-  --line-strong: #cdd2d8;
-  --fg: #0f1215;
-  --fg-2: #47505a;
-  --fg-3: #5a6470;
+  --surface-2: #f3f4f5;
+  --surface-3: #e9eaec;
+  --line: #e2e4e7;
+  --line-strong: #cfd2d6;
+  --fg: #0f1113;
+  --fg-2: #474c53;
+  --fg-3: #5b616a;
   --brand: #3d6b00;
   --brand-ink: #ffffff;
   --brand-soft: rgb(61 107 0 / 0.09);
@@ -71,20 +75,21 @@
   --info: #1f62d0;
   --danger-soft: rgb(204 41 54 / 0.08);
   --warn-soft: rgb(168 98 0 / 0.09);
-  --cat-agent: #5f6a77;
-  --cat-model: #2860c6;
-  --cat-tool: #07756a;
-  --cat-retry: #8f5f00;
-  --cat-error: #c02232;
-  --cat-guardrail: #ac4812;
-  --cat-human: #a53a8a;
+  /* Colour-blind-safe on light surfaces: OKLab ΔE ≥ 7.6 under every simulation, ≥ 3:1 on surface-3 */
+  --cat-agent: #575c65;
+  --cat-model: #317ff8;
+  --cat-tool: #448370;
+  --cat-retry: #a67c00;
+  --cat-error: #a51d35;
+  --cat-guardrail: #a15802;
+  --cat-human: #cb4fa6;
   --syn-key: #1f5fbf;
   --syn-string: #3d6b00;
   --syn-number: #a14f00;
   --syn-bool: #a1307f;
   --syn-null: #6b7683;
-  --pop-shadow: 0 16px 40px -12px rgb(15 18 21 / 0.25), 0 0 0 1px var(--line-strong);
-  --grid: rgb(15 18 21 / 0.05);
+  --pop-shadow: 0 16px 40px -12px rgb(15 17 19 / 0.25), 0 0 0 1px var(--line-strong);
+  --grid: rgb(15 17 19 / 0.05);
 }
 
 @theme inline {

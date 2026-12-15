@@ -69,8 +69,8 @@ export function Inspector({ trace, span, onSelect, onJump }: Props) {
   return (
     <div className="space-y-4 p-4">
       <header className="space-y-1.5">
-        <p className={`flex items-center gap-1.5 text-xs font-medium ${CAT_TEXT[cat]}`}>
-          <Icon size={13} aria-hidden="true" />
+        <p className="flex items-center gap-1.5 text-xs font-medium text-fg-2">
+          <Icon size={13} className={CAT_TEXT[cat]} aria-hidden="true" />
           {cat === 'error' || cat === 'retry' ? `${KIND_LABEL[span.kind]} · ${CAT_LABEL[cat]}` : KIND_LABEL[span.kind]}
         </p>
         <h2 className="font-mono text-[15px] font-medium tracking-[-0.01em] break-all text-fg">

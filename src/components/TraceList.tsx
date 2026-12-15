@@ -27,20 +27,20 @@ function Item({ trace, current, onOpen, onRemove }: { trace: Trace; current: boo
           <span>{formatMs(traceDuration(trace))}</span>
           <span>{trace.spans.length} spans</span>
           {t.errors > 0 && (
-            <span className="flex items-center gap-0.5 text-cat-error" title={`${t.errors} ${t.errors === 1 ? 'error' : 'errors'}`}>
-              <CircleX size={11} aria-hidden="true" />
+            <span className="flex items-center gap-0.5 text-fg-2" title={`${t.errors} ${t.errors === 1 ? 'error' : 'errors'}`}>
+              <CircleX size={11} className="text-cat-error" aria-hidden="true" />
               {t.errors}
             </span>
           )}
           {t.retries > 0 && (
-            <span className="flex items-center gap-0.5 text-cat-retry" title={`${t.retries} ${t.retries === 1 ? 'retry' : 'retries'}`}>
-              <RotateCw size={11} aria-hidden="true" />
+            <span className="flex items-center gap-0.5 text-fg-2" title={`${t.retries} ${t.retries === 1 ? 'retry' : 'retries'}`}>
+              <RotateCw size={11} className="text-cat-retry" aria-hidden="true" />
               {t.retries}
             </span>
           )}
           {t.blocked > 0 && (
-            <span className="flex items-center gap-0.5 text-cat-guardrail" title={`${t.blocked} guardrail ${t.blocked === 1 ? 'stop' : 'stops'}`}>
-              <ShieldAlert size={11} aria-hidden="true" />
+            <span className="flex items-center gap-0.5 text-fg-2" title={`${t.blocked} guardrail ${t.blocked === 1 ? 'stop' : 'stops'}`}>
+              <ShieldAlert size={11} className="text-cat-guardrail" aria-hidden="true" />
               {t.blocked}
             </span>
           )}

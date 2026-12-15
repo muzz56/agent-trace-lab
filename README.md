@@ -119,7 +119,7 @@ Accessibility: every span is a keyboard-reachable button with a full text descri
 
 ## Design
 
-The look is a dense developer tool in the family of browser devtools and trace viewers. It uses graphite neutrals and one signal-lime brand colour, which is kept for the playhead, focus and the primary action. Each span category has its own colour and icon:
+The look is a dense developer tool in the family of browser devtools and trace viewers. It uses near-neutral graphite greys (very low chroma, no blue-black) and one acid-lime brand colour, which is kept for the playhead, focus and the primary action. No indigo or violet anywhere. Each span category has its own colour and icon. The category colours are a separate palette, tuned so every pair stays distinguishable under protanopia, deuteranopia and tritanopia simulation (OKLab ΔE ≥ 10 in dark, ≥ 7.6 in light), at 3:1 or more on every surface. They are used only for bars and icons; text uses neutral or semantic colours that pass WCAG AA.
 
 | Category | Means |
 | --- | --- |

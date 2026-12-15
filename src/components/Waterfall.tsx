@@ -142,7 +142,7 @@ export function Waterfall({ trace, rows, duration, time, view, selectedId, onSel
                             ? 'bg-danger-soft text-danger'
                             : s.status === 'blocked'
                               ? 'bg-warn-soft text-warn'
-                              : 'bg-surface-3 text-cat-retry'
+                              : 'bg-warn-soft text-warn'
                         }`}
                       >
                         {status}
@@ -173,7 +173,7 @@ export function Waterfall({ trace, rows, duration, time, view, selectedId, onSel
                     )}
                     <span
                       className={`absolute top-1/2 -translate-y-1/2 font-mono text-[10.5px] whitespace-nowrap ${
-                        labelPos === 'inside' ? 'font-semibold text-bg' : 'text-fg-3'
+                        labelPos === 'inside' ? 'rounded-[3px] bg-surface/90 px-1 leading-4 text-fg-2' : 'text-fg-3'
                       }`}
                       style={
                         labelPos === 'right'
