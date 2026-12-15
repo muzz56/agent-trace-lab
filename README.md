@@ -92,7 +92,7 @@ A minimal valid trace:
 - zod for the trace schema and import validation
 - Hand-built SVG flow graph and HTML/CSS waterfall (no chart library)
 - Vitest for schema, metrics and diff tests
-- GitHub Actions → GitHub Pages
+- GitHub Pages, served from the `gh-pages` branch
 
 Accessibility: every span is a keyboard-reachable button with a full text description, the scrubber reports its time to screen readers, there is a skip link, and `prefers-reduced-motion` turns smooth playback into event-by-event steps with no autoplay or pulsing. The layout goes from a stacked timeline at 360 px to timeline plus details panel on desktop.
 
@@ -106,6 +106,16 @@ npm run build
 ```
 
 Requires Node 22.12 or newer.
+
+## Deploy
+
+The live site is the built `dist/` folder published to the `gh-pages` branch, which GitHub Pages serves (Settings → Pages → Deploy from a branch → `gh-pages` / root). To publish a new version:
+
+```bash
+npm run deploy
+```
+
+That runs [`scripts/deploy.sh`](scripts/deploy.sh): it builds, copies `dist/` into a fresh repository with a `.nojekyll` file, commits it and force-pushes it to the `gh-pages` branch of `origin`. Vite's `base` is `/agent-trace-lab/` to match the Pages URL.
 
 ## Project layout
 
