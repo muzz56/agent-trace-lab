@@ -29,7 +29,7 @@ function Delta({ a, b, format }: { a: number; b: number; format: (n: number) => 
     <span className={better ? 'text-ok' : 'text-danger'}>
       {d > 0 ? '+' : '−'}
       {format(Math.abs(d))}
-      <span className="opacity-80">{pct}</span>
+      <span>{pct}</span>
     </span>
   );
 }
@@ -41,7 +41,7 @@ function MiniBar({ span, max }: { span?: Span; max: number }) {
     <span className="relative block h-2.5" aria-hidden="true">
       <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
       <span
-        className={`absolute inset-y-0 rounded-[2px] ${CAT_BG[cat]} ${span.status !== 'ok' ? 'hatch' : ''} ${
+        className={`absolute inset-y-0 rounded-xs ${CAT_BG[cat]} ${span.status !== 'ok' ? 'hatch' : ''} ${
           span.kind === 'agent' ? 'opacity-45' : ''
         }`}
         style={{ left: `${(span.startMs / max) * 100}%`, width: `max(3px, ${(span.durationMs / max) * 100}%)` }}
@@ -51,12 +51,12 @@ function MiniBar({ span, max }: { span?: Span; max: number }) {
 }
 
 const selectCls =
-  'h-11 w-full rounded-lg border border-line-strong bg-surface-2 px-2.5 text-sm text-fg transition-colors hover:border-fg-3 sm:h-9';
+  'h-11 w-full rounded-sm border border-line-strong bg-well px-2 text-xs text-fg hover:border-fg-3 sm:h-8';
 
 function RunPicker({ label, tone, value, traces, onChange }: { label: string; tone: string; value: string; traces: Trace[]; onChange: (v: string) => void }) {
   return (
     <label className="block min-w-0 flex-1">
-      <span className={`mb-1 flex items-center gap-1.5 text-xs font-medium ${tone}`}>{label}</span>
+      <span className={`label mb-1 flex items-center gap-1.5 ${tone}`}>{label}</span>
       <select className={selectCls} value={value} onChange={(e) => onChange(e.target.value)}>
         {traces.map((t) => (
           <option key={t.id} value={t.id}>
@@ -93,44 +93,44 @@ export function DiffView({ traces, aId, bId, onChange, onOpen }: Props) {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-[1280px]">
-      <header className="px-4 pt-5 pb-4 sm:px-6">
-        <h1 className="text-xl font-semibold tracking-[-0.02em]">Compare runs</h1>
-        <p className="mt-1 max-w-[68ch] text-sm text-fg-2">
+    <div className="w-full">
+      <header className="border-b border-line px-3 pt-3 pb-3 sm:px-4">
+        <h1 className="text-lg font-semibold">Compare runs</h1>
+        <p className="prose-sans mt-1 max-w-[72ch] text-sm text-fg-2">
           Spans are lined up by kind and name in time order, so you can see what a change did to latency, tokens and
           retries. The default pair is the travel booking before and after adding a fare cache and parallel search.
         </p>
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="mt-3 flex max-w-[960px] flex-col gap-2 sm:flex-row sm:items-end">
           <RunPicker label="A · baseline" tone="text-fg-2" value={a.id} traces={traces} onChange={(v) => onChange(v, b.id)} />
-          <ArrowRight size={16} className="mb-2.5 hidden shrink-0 text-fg-3 sm:block" aria-hidden="true" />
+          <ArrowRight size={14} className="mb-2.5 hidden shrink-0 text-fg-3 sm:block" aria-hidden="true" />
           <RunPicker label="B · candidate" tone="text-fg-2" value={b.id} traces={traces} onChange={(v) => onChange(a.id, v)} />
         </div>
         {a.task !== b.task && (
-          <p role="status" className="mt-3 flex gap-2 rounded-md border border-warn/35 bg-warn-soft px-3 py-2 text-sm text-fg">
+          <p role="status" className="prose-sans mt-3 flex max-w-[960px] gap-2 border-l-2 border-warn bg-warn-soft px-3 py-2 text-sm text-fg">
             <Info size={16} className="mt-0.5 shrink-0 text-warn" aria-hidden="true" />
             <span>
-              These runs are for different tasks (<code className="font-mono text-[12.5px]">{a.task}</code> and{' '}
-              <code className="font-mono text-[12.5px]">{b.task}</code>), so the alignment is only a rough guide.
+              These runs are for different tasks (<code className="font-mono text-xs">{a.task}</code> and{' '}
+              <code className="font-mono text-xs">{b.task}</code>), so the alignment is only a rough guide.
             </span>
           </p>
         )}
       </header>
 
-      <dl className="grid grid-cols-2 gap-2 px-3 sm:grid-cols-3 sm:px-5 lg:grid-cols-6">
+      <dl aria-label="Totals, A to B" className="grid grid-cols-2 border-b border-line sm:grid-cols-3 lg:grid-cols-6">
         {metrics.map((m) => (
-          <div key={m.label} className="card px-3 py-2.5">
+          <div key={m.label} className="border-r border-b border-line px-3 py-2 lg:border-b-0">
             <dt className="text-2xs text-fg-3">{m.label}</dt>
-            <dd className="font-mono text-[13px] text-fg tabular-nums">
+            <dd className="text-sm text-fg">
               {m.fmt(m.a)} <span className="text-fg-3">→</span> {m.fmt(m.b)}
             </dd>
-            <dd className="font-mono text-xs tabular-nums">
+            <dd className="text-xs">
               <Delta a={m.a} b={m.b} format={m.fmt} />
             </dd>
           </div>
         ))}
       </dl>
 
-      <p className="flex flex-wrap gap-x-4 gap-y-1 px-4 py-2.5 text-xs text-fg-2 sm:px-6">
+      <p className="flex flex-wrap gap-x-4 gap-y-1 px-3 py-2 text-xs text-fg-2 sm:px-4">
         <span>
           <span className="font-mono text-info">~</span> {counts.changed} changed
         </span>
@@ -143,8 +143,8 @@ export function DiffView({ traces, aId, bId, onChange, onOpen }: Props) {
         <span className="text-fg-3">{counts.same} unchanged</span>
       </p>
 
-      <div className="card mx-2 mb-3 overflow-hidden sm:mx-5 sm:mb-5">
-        <div className="hidden h-8 items-center gap-3 border-b border-line px-6 text-2xs font-medium text-fg-3 lg:grid lg:grid-cols-[16px_minmax(200px,260px)_1fr_64px_1fr_64px_minmax(140px,220px)]">
+      <div className="border-t border-line">
+        <div className="label hidden h-7 items-center gap-3 border-b border-line bg-surface-2 px-4 lg:grid lg:grid-cols-[16px_minmax(200px,260px)_1fr_64px_1fr_64px_minmax(140px,220px)]">
           <span aria-hidden="true" />
           <span>Span</span>
           <span>A timing</span>
@@ -163,7 +163,7 @@ export function DiffView({ traces, aId, bId, onChange, onOpen }: Props) {
             return (
               <li
                 key={i}
-                className={`grid grid-cols-[16px_1fr] gap-x-3 gap-y-1 border-b border-line/70 px-4 py-2 sm:px-6 lg:grid-cols-[16px_minmax(200px,260px)_1fr_64px_1fr_64px_minmax(140px,220px)] lg:items-center lg:py-1.5 ${mark.row}`}
+                className={`grid grid-cols-[16px_1fr] gap-x-3 gap-y-1 border-b border-line/70 px-3 py-2 sm:px-4 lg:grid-cols-[16px_minmax(200px,260px)_1fr_64px_1fr_64px_minmax(140px,220px)] lg:items-center lg:py-1 ${mark.row}`}
               >
                 <span className={`font-mono text-sm font-semibold ${mark.cls}`} title={mark.label}>
                   {mark.sign}
@@ -172,11 +172,12 @@ export function DiffView({ traces, aId, bId, onChange, onOpen }: Props) {
                 <button
                   type="button"
                   onClick={() => onOpen(traceId, span.id)}
-                  className="flex min-h-11 min-w-0 items-center gap-1.5 rounded text-left hover:underline sm:min-h-6"
-                  title="Open this span in the timeline"
+                  className="flex min-h-11 min-w-0 items-center gap-1.5 text-left hover:underline lg:min-h-6"
+                  data-tip="Open in the timeline"
+                  data-tip-pos="start"
                 >
                   <Icon size={13} className={`shrink-0 ${CAT_TEXT[cat]}`} aria-hidden="true" />
-                  <span className="truncate font-mono text-[12.5px] text-fg">{span.name}</span>
+                  <span className="truncate text-xs text-fg">{span.name}</span>
                   {span.note && <span className="hidden truncate text-2xs text-fg-3 xl:inline">{span.note}</span>}
                 </button>
                 <TimingCell label="A" span={row.a} max={max} />
@@ -220,6 +221,6 @@ function TimingCell({ label, span, max }: { label: string; span?: Span; max: num
 
 function Chip({ children, tone }: { children: ReactNode; tone: string }) {
   return (
-    <span className={`rounded-[3px] bg-surface-3 px-1.5 font-mono text-[11px] leading-[18px] ${tone}`}>{children}</span>
+    <span className={`rounded-xs border border-line px-1 text-2xs leading-4 ${tone}`}>{children}</span>
   );
 }

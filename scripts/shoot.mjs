@@ -61,6 +61,8 @@ const send = (method, params = {}) =>
 
 const mobile = width < 768;
 await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: Number(process.env.SCALE ?? 2), mobile });
+// Phones and tablets are touch screens: no hover, coarse pointer
+if (mobile) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
 await send('Emulation.setEmulatedMedia', {
   features: [
     { name: 'prefers-color-scheme', value: scheme },
@@ -68,6 +70,10 @@ await send('Emulation.setEmulatedMedia', {
   ],
 });
 await send('Page.enable');
+// The app opens dark unless a theme was saved, so save the one asked for
+await send('Page.addScriptToEvaluateOnNewDocument', {
+  source: `try { localStorage.setItem('agent-trace-lab:theme', ${JSON.stringify(scheme)}); } catch {}`,
+});
 await send('Page.navigate', { url });
 await sleep(2500);
 // Optional: PRESS="g,?" sends those keys to the page before capturing (e.g. graph view, dialogs).

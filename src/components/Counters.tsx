@@ -6,7 +6,7 @@ interface Props {
   time: number;
 }
 
-/** One dense strip of run totals, counted up to the playhead. */
+/** Run totals up to the playhead as a hairline grid. Phones only; wide screens show them in the status bar. */
 export function Counters({ trace, time }: Props) {
   const t = totalsAt(trace, time);
   const all = totalsAt(trace);
@@ -21,16 +21,11 @@ export function Counters({ trace, time }: Props) {
     { label: 'Guardrails', value: String(t.blocked), tone: t.blocked ? 'text-warn' : undefined },
   ];
   return (
-    <dl
-      aria-label="Run totals at the playhead"
-      className="grid grid-cols-4 gap-1.5 sm:grid-cols-8 sm:gap-2"
-    >
+    <dl aria-label="Run totals at the playhead" className="grid grid-cols-4 border-t border-l border-line">
       {items.map((it) => (
-        <div key={it.label} className="card min-w-0 px-2.5 py-2 sm:px-3" title={it.total ? `${it.label}: ${it.value} of ${it.total}` : undefined}>
+        <div key={it.label} className="min-w-0 border-r border-b border-line px-2 py-1.5">
           <dt className="truncate text-2xs text-fg-3">{it.label}</dt>
-          <dd className={`mt-0.5 truncate font-mono text-[15px] leading-5 font-medium tracking-[-0.01em] tabular-nums ${it.tone ?? 'text-fg'}`}>
-            {it.value}
-          </dd>
+          <dd className={`truncate text-sm font-medium ${it.tone ?? 'text-fg'}`}>{it.value}</dd>
         </div>
       ))}
     </dl>

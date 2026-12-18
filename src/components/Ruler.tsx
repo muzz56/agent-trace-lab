@@ -63,13 +63,13 @@ export function Ruler({ view, width, duration, time, onSeek, onScrub }: Props) {
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onKeyDown={onKeyDown}
-      className="relative h-11 cursor-ew-resize touch-none select-none overflow-hidden sm:h-7"
+      className="relative h-11 cursor-ew-resize touch-none select-none overflow-hidden focus-visible:-outline-offset-2 sm:h-6"
     >
       {ticks.map((tk) => (
         <span key={tk.t} aria-hidden="true" className="absolute bottom-0" style={{ left: `${x(tk.t)}%` }}>
-          <span className={`absolute bottom-0 w-px ${tk.major ? 'h-2.5 bg-fg-3' : 'h-1.5 bg-line-strong'}`} />
+          <span className={`absolute bottom-0 w-px ${tk.major ? 'h-2 bg-fg-3' : 'h-1 bg-line-strong'}`} />
           {tk.major && (
-            <span className="absolute bottom-2.5 left-1 font-mono text-[10.5px] leading-none whitespace-nowrap text-fg-3">
+            <span className="absolute bottom-2 left-1 text-[10px] leading-none whitespace-nowrap text-fg-3">
               {formatTick(tk.t, step)}
             </span>
           )}
@@ -78,8 +78,8 @@ export function Ruler({ view, width, duration, time, onSeek, onScrub }: Props) {
       {headIn && (
         <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ transform: `translateX(${x(time)}%)` }}>
           <span className="playhead absolute inset-y-0 w-px -translate-x-1/2" />
-          <svg width="9" height="6" viewBox="0 0 9 6" className="absolute top-0 -translate-x-1/2">
-            <path d="M0 0h9L4.5 6z" fill="var(--brand-line)" />
+          <svg width="9" height="7" viewBox="0 0 9 7" className="absolute top-0 -translate-x-1/2">
+            <path d="M0 0h9v3L4.5 7 0 3z" fill="var(--brand-line)" />
           </svg>
         </span>
       )}

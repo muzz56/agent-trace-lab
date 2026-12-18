@@ -29,13 +29,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-3 bottom-3 z-50 flex flex-col items-center gap-2 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:items-end"
+        className="pointer-events-none fixed inset-x-3 bottom-10 z-50 flex flex-col items-center gap-2 sm:inset-x-auto sm:right-4 sm:bottom-9 sm:items-end"
       >
         {toasts.map((t) => (
           <div
             key={t.id}
             role="status"
-            className="anim-pop pointer-events-auto flex min-h-10 items-center gap-3 rounded-lg bg-fg py-1.5 pr-1.5 pl-3.5 text-sm text-bg shadow-pop"
+            className="anim-pop pointer-events-auto flex min-h-10 items-center gap-3 rounded-sm bg-fg py-1 pr-1 pl-3 text-xs text-bg shadow-pop"
           >
             <span>{t.message}</span>
             {t.action && (
@@ -45,7 +45,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   t.action!.run();
                   dismiss(t.id);
                 }}
-                className="rounded-md px-2 py-1 text-sm font-semibold text-bg underline-offset-2 hover:underline"
+                className="min-h-11 px-2 text-xs font-semibold text-bg underline-offset-2 hover:underline sm:min-h-8"
               >
                 {t.action.label}
               </button>
@@ -54,7 +54,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               type="button"
               aria-label="Dismiss"
               onClick={() => dismiss(t.id)}
-              className="grid h-7 w-7 place-items-center rounded-md text-bg/70 hover:bg-bg/10 hover:text-bg"
+              className="grid h-11 w-11 place-items-center rounded-sm text-bg/70 hover:bg-bg/10 hover:text-bg sm:h-8 sm:w-8"
             >
               <X size={14} />
             </button>

@@ -28,8 +28,17 @@ const GROUPS: { title: string; items: [string[], string][] }[] = [
       [['+'], 'Zoom in around the playhead'],
       [['−'], 'Zoom out'],
       [['0'], 'Fit the whole run'],
-      [['g'], 'Timeline or graph'],
+      [['g'], 'Timeline, split or graph'],
       [['t'], 'Light or dark theme'],
+    ],
+  },
+  {
+    title: 'Panes',
+    items: [
+      [['Tab'], 'Focus a divider'],
+      [['←', '→'], 'Resize side panes'],
+      [['↑', '↓'], 'Resize the graph pane'],
+      [['Enter'], 'Reset the focused divider'],
     ],
   },
   {
@@ -64,16 +73,16 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="anim-fade fixed inset-0 z-40 grid place-items-center bg-black/45 p-3" onMouseDown={onClose}>
+    <div className="anim-fade fixed inset-0 z-40 grid place-items-center bg-black/50 p-2" onMouseDown={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="shortcuts-title"
         onMouseDown={(e) => e.stopPropagation()}
-        className="anim-pop max-h-[85vh] w-full max-w-[640px] overflow-y-auto rounded-[14px] bg-pop shadow-pop glass"
+        className="anim-pop max-h-[85vh] w-full max-w-[720px] overflow-y-auto rounded-sm bg-pop shadow-pop"
       >
-        <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-          <h2 id="shortcuts-title" className="text-base font-semibold tracking-[-0.01em]">
+        <div className="flex items-center justify-between border-b border-line bg-surface-2 pl-3">
+          <h2 id="shortcuts-title" className="label">
             Keyboard shortcuts
           </h2>
           <button
@@ -81,18 +90,18 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="grid h-11 w-11 place-items-center rounded-md text-fg-2 hover:bg-surface-3 hover:text-fg sm:h-9 sm:w-9"
+            className="grid h-11 w-11 place-items-center text-fg-2 hover:bg-surface-3 hover:text-fg focus-visible:-outline-offset-2"
           >
             <X size={16} />
           </button>
         </div>
-        <div className="grid gap-x-8 gap-y-5 p-4 sm:grid-cols-2">
+        <div className="grid gap-x-6 gap-y-4 p-3 sm:grid-cols-2 lg:grid-cols-3">
           {GROUPS.map((g) => (
             <section key={g.title}>
-              <h3 className="mb-1.5 text-2xs font-medium text-fg-3">{g.title}</h3>
+              <h3 className="label mb-1">{g.title}</h3>
               <dl className="divide-y divide-line">
                 {g.items.map(([keys, what]) => (
-                  <div key={what} className="flex items-center justify-between gap-3 py-1.5 text-sm">
+                  <div key={what} className="flex items-center justify-between gap-3 py-1 text-xs">
                     <dt className="text-fg-2">{what}</dt>
                     <dd className="flex gap-1">
                       {keys.map((k) => (

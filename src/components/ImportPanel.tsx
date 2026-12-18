@@ -124,13 +124,13 @@ export function ImportPanel({ onImport, existingIds }: Props) {
   };
 
   return (
-    <div className="mx-auto grid w-full max-w-[1280px] gap-6 px-4 py-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_400px]">
-      <section aria-labelledby="import-title" className="min-w-0 space-y-4">
+    <div className="grid w-full lg:grid-cols-[minmax(0,1fr)_400px] lg:divide-x lg:divide-line">
+      <section aria-labelledby="import-title" className="min-w-0 space-y-3 px-3 py-3 sm:px-4">
         <header>
-          <h1 id="import-title" className="text-xl font-semibold tracking-[-0.02em]">
+          <h1 id="import-title" className="text-lg font-semibold">
             Import a trace
           </h1>
-          <p id={helpId} className="mt-1 max-w-[68ch] text-sm text-fg-2">
+          <p id={helpId} className="prose-sans mt-1 max-w-[72ch] text-sm text-fg-2">
             Open your own agent run in the timeline. The file is read and checked in this tab only: nothing is uploaded,
             and no model is called.
           </p>
@@ -143,23 +143,23 @@ export function ImportPanel({ onImport, existingIds }: Props) {
           }}
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
-          className={`card overflow-hidden border border-dashed transition-colors ${
+          className={`overflow-hidden rounded-sm border border-dashed bg-surface-2 ${
             dragging ? 'border-brand-line bg-brand-soft' : 'border-line-strong'
           }`}
         >
-          <div className="flex flex-col items-start gap-3 border-b border-dashed border-line-strong p-4 sm:flex-row sm:items-center">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-surface-2 text-fg-2 ring-1 ring-line">
-              <Upload size={18} aria-hidden="true" />
+          <div className="flex flex-col items-start gap-3 border-b border-dashed border-line-strong px-3 py-2.5 sm:flex-row sm:items-center">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-sm border border-line text-fg-2">
+              <Upload size={15} aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-fg">Drop a .json trace anywhere in this box</p>
-              <p className="text-xs text-fg-3">or paste it below. Up to 2 MB, schema version 1.</p>
+              <p className="text-xs font-medium text-fg">Drop a .json trace anywhere in this box</p>
+              <p className="prose-sans text-xs text-fg-3">or paste it below. Up to 2 MB, schema version 1.</p>
             </div>
             <div className="flex w-full gap-2 sm:w-auto">
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="h-11 flex-1 rounded-lg bg-surface-2 px-3 text-sm font-medium text-fg ring-1 ring-line-strong transition-colors hover:bg-surface-3 sm:h-8 sm:flex-none"
+                className="h-11 flex-1 rounded-sm border border-line-strong bg-surface-2 px-2.5 text-xs text-fg hover:bg-surface-3 sm:h-7 sm:flex-none"
               >
                 Choose file…
               </button>
@@ -169,7 +169,7 @@ export function ImportPanel({ onImport, existingIds }: Props) {
                   setText(JSON.stringify(SAMPLE_TRACE, null, 2));
                   setIssues(null);
                 }}
-                className="h-11 flex-1 rounded-lg bg-surface-2 px-3 text-sm font-medium text-fg ring-1 ring-line-strong transition-colors hover:bg-surface-3 sm:h-8 sm:flex-none"
+                className="h-11 flex-1 rounded-sm border border-line-strong bg-surface-2 px-2.5 text-xs text-fg hover:bg-surface-3 sm:h-7 sm:flex-none"
               >
                 Paste the sample
               </button>
@@ -187,7 +187,7 @@ export function ImportPanel({ onImport, existingIds }: Props) {
             aria-describedby={`${helpId}${issues ? ` ${errorsId}` : ''}`}
             aria-invalid={issues ? true : undefined}
             placeholder={'{\n  "schemaVersion": "1",\n  "id": "my-run",\n  "spans": [ … ]\n}'}
-            className="scroll-thin block w-full resize-y bg-well p-4 font-mono text-[12.5px] leading-relaxed text-fg placeholder:text-fg-3 focus-visible:outline-offset-[-2px]"
+            className="scroll-thin block w-full resize-y bg-well px-3 py-2.5 text-xs leading-relaxed text-fg placeholder:text-fg-3 focus-visible:outline-offset-[-2px]"
           />
           <input
             ref={fileRef}
@@ -209,7 +209,7 @@ export function ImportPanel({ onImport, existingIds }: Props) {
             type="button"
             onClick={() => validate(text)}
             disabled={!text.trim()}
-            className="h-11 rounded-lg bg-brand px-4 text-sm font-semibold text-brand-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_1px_2px_rgb(0_0_0/0.25)] transition-[filter,box-shadow] hover:brightness-110 hover:shadow-[var(--brand-glow)] disabled:cursor-not-allowed disabled:opacity-40 sm:h-9"
+            className="h-11 rounded-sm bg-brand px-3 text-xs font-semibold text-brand-ink hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 sm:h-7"
           >
             Validate and open
           </button>
@@ -217,18 +217,18 @@ export function ImportPanel({ onImport, existingIds }: Props) {
         </div>
 
         {issues && (
-          <div id={errorsId} role="alert" className="anim-pop overflow-hidden rounded-lg border border-danger/40">
-            <div className="flex items-center gap-2 bg-danger-soft px-4 py-2.5">
-              <AlertTriangle size={15} className="text-danger" aria-hidden="true" />
-              <h2 className="text-sm font-semibold text-fg">
+          <div id={errorsId} role="alert" className="anim-pop overflow-hidden rounded-sm border border-danger/40">
+            <div className="flex items-center gap-2 border-l-2 border-danger bg-danger-soft px-3 py-2">
+              <AlertTriangle size={14} className="text-danger" aria-hidden="true" />
+              <h2 className="text-xs font-semibold text-fg">
                 {issues.length === 1 ? 'One thing to fix' : `${issues.length} things to fix`} before this trace can open
               </h2>
             </div>
             <ul className="divide-y divide-line">
               {issues.map((issue, i) => (
-                <li key={i} className="grid gap-1 px-4 py-2 text-sm sm:grid-cols-[minmax(120px,200px)_1fr] sm:gap-3">
-                  <code className="font-mono text-[12px] text-danger">{issue.where}</code>
-                  <span className="text-fg-2">{issue.message}</span>
+                <li key={i} className="grid gap-1 px-3 py-1.5 text-xs sm:grid-cols-[minmax(120px,200px)_1fr] sm:gap-3">
+                  <code className="text-danger">{issue.where}</code>
+                  <span className="prose-sans text-sm text-fg-2">{issue.message}</span>
                 </li>
               ))}
             </ul>
@@ -236,21 +236,21 @@ export function ImportPanel({ onImport, existingIds }: Props) {
         )}
       </section>
 
-      <aside aria-labelledby="schema-title" className="min-w-0 space-y-3">
-        <h2 id="schema-title" className="flex items-center gap-2 text-sm font-semibold">
-          <FileJson size={15} className="text-fg-3" aria-hidden="true" /> Schema at a glance
+      <aside aria-labelledby="schema-title" className="min-w-0 space-y-3 border-t border-line px-3 py-3 sm:px-4 lg:border-t-0">
+        <h2 id="schema-title" className="label flex items-center gap-2">
+          <FileJson size={13} aria-hidden="true" /> Schema at a glance
         </h2>
-        <dl className="card divide-y divide-line px-3 text-sm">
+        <dl className="divide-y divide-line border-y border-line text-xs">
           {FIELDS.map(([k, v]) => (
             <div key={k} className="grid grid-cols-[124px_1fr] gap-3 py-1.5">
-              <dt className="font-mono text-[12px] text-fg">{k}</dt>
-              <dd className="text-xs leading-5 text-fg-2">{v}</dd>
+              <dt className="text-fg">{k}</dt>
+              <dd className="prose-sans text-xs leading-5 text-fg-2">{v}</dd>
             </div>
           ))}
         </dl>
-        <p className="text-xs text-fg-3">
+        <p className="prose-sans text-xs text-fg-3">
           Times are milliseconds from the start of the run. The full reference is in the{' '}
-          <a className="text-brand-text underline underline-offset-2" href="https://github.com/muzz56/agent-trace-lab#trace-schema">
+          <a className="inline-flex min-h-11 items-center text-brand-text underline underline-offset-2 sm:min-h-0" href="https://github.com/muzz56/agent-trace-lab#trace-schema">
             README
           </a>
           .

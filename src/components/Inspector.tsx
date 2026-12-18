@@ -15,9 +15,9 @@ interface Props {
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[104px_1fr] items-baseline gap-3 px-3 py-2">
-      <dt className="text-xs text-fg-3">{label}</dt>
-      <dd className="min-w-0 font-mono text-[12.5px] break-words text-fg">{children}</dd>
+    <div className="grid grid-cols-[88px_1fr] items-baseline gap-3 border-b border-line px-3 py-1.5">
+      <dt className="text-2xs text-fg-3">{label}</dt>
+      <dd className="min-w-0 text-xs break-words text-fg">{children}</dd>
     </div>
   );
 }
@@ -26,7 +26,7 @@ const LinkButton = ({ onClick, children }: { onClick: () => void; children: Reac
   <button
     type="button"
     onClick={onClick}
-    className="inline-flex items-center gap-1 rounded text-left text-brand-text underline-offset-2 transition-colors hover:underline"
+    className="inline-flex min-h-11 items-center gap-1 text-left text-brand-text underline-offset-2 hover:underline sm:min-h-6"
   >
     {children}
   </button>
@@ -41,7 +41,7 @@ export function Inspector({ trace, span, onSelect, onJump }: Props) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-8 text-center">
         <MousePointerClick size={20} className="text-fg-3" aria-hidden="true" />
-        <p className="text-sm text-fg-2">Select a span to see its arguments, result, timing and cost.</p>
+        <p className="prose-sans text-sm text-fg-2">Select a span to see its arguments, result, timing and cost.</p>
         <p className="flex items-center gap-1.5 text-xs text-fg-3">
           or press <Kbd>j</Kbd> <Kbd>k</Kbd>
         </p>
@@ -67,32 +67,32 @@ export function Inspector({ trace, span, onSelect, onJump }: Props) {
   const share = (span.durationMs / total) * 100;
 
   return (
-    <div className="space-y-4 p-4">
-      <header className="space-y-1.5">
-        <p className="flex items-center gap-1.5 text-xs font-medium text-fg-2">
+    <div className="pb-4">
+      <header className="space-y-1 px-3 pt-3 pb-3">
+        <p className="label flex items-center gap-1.5">
           <Icon size={13} className={CAT_TEXT[cat]} aria-hidden="true" />
           {cat === 'error' || cat === 'retry' ? `${KIND_LABEL[span.kind]} · ${CAT_LABEL[cat]}` : KIND_LABEL[span.kind]}
         </p>
-        <h2 className="font-mono text-[15px] font-medium tracking-[-0.01em] break-all text-fg">
+        <h2 className="text-sm font-semibold break-all text-fg">
           {span.server && <span className="text-fg-3">{span.server} › </span>}
           {span.name}
         </h2>
-        {span.note && <p className="text-sm text-fg-2">{span.note}</p>}
+        {span.note && <p className="prose-sans text-sm text-fg-2">{span.note}</p>}
       </header>
 
       {span.error && (
-        <div role="note" className="rounded-[10px] border border-danger/35 bg-danger-soft px-3 py-2">
-          <p className="font-mono text-xs font-semibold text-danger">{span.error.code ?? 'Error'}</p>
-          <p className="mt-0.5 text-sm text-fg">{span.error.message}</p>
+        <div role="note" className="mx-3 mb-3 border-l-2 border-danger bg-danger-soft px-3 py-2">
+          <p className="text-xs font-semibold text-danger">{span.error.code ?? 'Error'}</p>
+          <p className="prose-sans mt-0.5 text-sm text-fg">{span.error.message}</p>
         </div>
       )}
       {span.status === 'blocked' && (
-        <div role="note" className="rounded-[10px] border border-warn/35 bg-warn-soft px-3 py-2 text-sm text-fg">
+        <div role="note" className="prose-sans mx-3 mb-3 border-l-2 border-warn bg-warn-soft px-3 py-2 text-sm text-fg">
           The guardrail stopped this action and asked for review before the run could continue.
         </div>
       )}
 
-      <dl className="card divide-y divide-line">
+      <dl className="border-t border-line">
         <Row label="Starts">
           <LinkButton onClick={() => onJump(span.startMs)}>
             <Crosshair size={12} aria-hidden="true" />
@@ -142,11 +142,12 @@ export function Inspector({ trace, span, onSelect, onJump }: Props) {
         )}
       </dl>
 
+      <div className="space-y-3 px-3 pt-3">
       {input !== undefined && <JsonView label={io[0]} value={input} />}
       {output !== undefined && <JsonView label={io[1]} value={output} />}
       <details className="group">
-        <summary className="flex h-8 cursor-pointer list-none items-center gap-1.5 rounded text-xs font-medium text-fg-3 select-none hover:text-fg">
-          <span className="transition-transform group-open:rotate-90" aria-hidden="true">
+        <summary className="flex h-11 cursor-pointer list-none items-center gap-1.5 text-xs text-fg-3 select-none hover:text-fg sm:h-7">
+          <span className="transition-transform duration-100 group-open:rotate-90" aria-hidden="true">
             ›
           </span>
           Raw span metadata
@@ -155,6 +156,7 @@ export function Inspector({ trace, span, onSelect, onJump }: Props) {
           <JsonView label="Span metadata" value={meta} maxHeightClass="max-h-56" />
         </div>
       </details>
+      </div>
     </div>
   );
 }

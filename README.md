@@ -10,15 +10,16 @@ A browser-only visual debugger for AI agent runs that call MCP-style tools. Load
 
 ## What it does
 
-- **Timeline**: a waterfall of every span (agent, model turn, tool call, guardrail, human approval) on a ruler with major and minor time ticks, gridlines and a playhead. Bars are coloured by category, and errors and guardrail stops are also hatched, so colour is never the only cue. A **flow graph** view (SVG) lays the same run out left to right, with parallel calls stacked.
+- **Timeline**: a waterfall of every span (agent, model turn, tool call, guardrail, human approval) on a ruler with major and minor time ticks, gridlines and a playhead. Bars are coloured by category, and errors and guardrail stops are also hatched, so colour is never the only cue. A **flow graph** (SVG) lays the same run out left to right, with parallel calls stacked. On wide screens it sits in its own pane under the timeline, and you can switch between timeline, timeline + graph and graph with <kbd>g</kbd>. Hover a span to see its timing, tokens and cost.
 - **Minimap and zoom**: an overview of the whole run above the timeline. Drag across it to zoom to a range, drag the window to pan, double-click to fit. <kbd>+</kbd> and <kbd>-</kbd> zoom around the playhead, and <kbd>0</kbd> fits the run.
 - **Playback**: play, pause, step to the previous or next event, scrub the ruler with the pointer or arrow keys, and play at 0.5× to 8×. When zoomed in, the view follows the playhead.
-- **Live counters**: tokens in and out, cost, model turns, tool calls, retries, errors and guardrail stops, all counted up to the playhead.
-- **Span details**: in a resizable split pane (drag the divider or use the arrow keys; your width is remembered). It shows arguments, results, errors and raw metadata as copyable, syntax-coloured JSON, plus links to the parent, children and the retried call. Links are shareable: `#/trace/<trace-id>/<span-id>`.
+- **Status bar**: playback state, plus tokens in and out, cost, model turns, tool calls, retries, errors and guardrail stops, all counted up to the playhead.
+- **Resizable panes**: run list, timeline, flow graph and span details are split by 1 px dividers you can drag, or focus and move with the arrow keys (Enter resets). Sizes are remembered. On phones and tablets the panes stack behind a Timeline / Graph / Details / Runs tab bar.
+- **Span details**: It shows arguments, results, errors and raw metadata as copyable, syntax-coloured JSON, plus links to the parent, children and the retried call. Links are shareable: `#/trace/<trace-id>/<span-id>`.
 - **Command palette** (<kbd>⌘K</kbd> or <kbd>Ctrl K</kbd>): jump to any span, trace or view, or run any playback command, with fuzzy search.
 - **Compare runs**: aligns two runs span by span (longest common subsequence on kind + name) and shows what was added, removed or changed, with timing bars and wall time, token, cost, tool call, retry and error deltas. Click a span to open it in the timeline.
 - **Import your own trace**: drop or paste a JSON file, or start from the built-in sample. It is validated with [zod](https://zod.dev), and you get plain-language errors that point at the field (for example `spans[3].durationMs: durationMs must be a number`). Imported traces stay in your browser's localStorage, and removing one can be undone.
-- **Light and dark themes**: each designed on its own and checked for WCAG AA contrast. The app follows your system setting until you press <kbd>t</kbd>.
+- **Light and dark themes**: each designed on its own and checked for WCAG AA contrast. The app opens in dark until you press <kbd>t</kbd>, and remembers your choice.
 
 ### Keyboard
 
@@ -109,23 +110,27 @@ A minimal valid trace:
 
 - React 19 + TypeScript, built with Vite
 - Tailwind CSS v4, with every colour, size and radius as a design token in [`src/index.css`](src/index.css)
-- [Geist and Geist Mono](https://vercel.com/font) (self-hosted via Fontsource) and [Lucide](https://lucide.dev) icons
+- [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (Latin subset, self-hosted via Fontsource) with the system sans for prose, and [Lucide](https://lucide.dev) icons
 - zod for the trace schema and import validation
 - Hand-built SVG flow graph and HTML/CSS waterfall (no chart library)
 - Vitest for schema, metrics and diff tests
 - GitHub Pages, served from the `gh-pages` branch
 
-Accessibility: every span is a keyboard-reachable button with a full text description, and the span list uses a roving tab stop. The ruler is a slider that reports its time to screen readers, the split-pane divider is a keyboard-operable separator, and the palette is a combobox. There is a skip link and a visible focus ring, toasts are announced, and touch targets are at least 44 px on phones. `prefers-reduced-motion` turns smooth playback into event-by-event steps with no autoplay. The layout goes from a stacked timeline at 360 px to sidebar, timeline and details pane on desktop.
+Accessibility: every span is a keyboard-reachable button with a full text description, and the span list uses a roving tab stop. The ruler is a slider that reports its time to screen readers, every pane divider is a keyboard-operable separator, the pane tabs on phones are a tab list, and the palette is a combobox. There is a skip link and a visible focus ring, toasts are announced, and touch targets are at least 44 px on phones. `prefers-reduced-motion` turns smooth playback into event-by-event steps with no autoplay. The layout goes from tabbed panes at 360 px to run list, timeline, graph and details panes on desktop.
 
 ## Design
 
-The look is called "Deep Ocean": a dense developer tool built from distinct panels rather than a hairline grid.
+The look is a **pro developer tool**: a serious trace debugger rather than a dashboard of cards.
 
-- **Dark:** a deep ink-teal background (`#06141A` → `#0A1C23`) with real elevation steps. Panels are `#0D2129`, cards and toolbars `#112A33`, and hover is `#17353F`. Each panel is rounded (14 px), with a soft top highlight and a gentle shadow, and sits 10 px from its neighbours.
-- **Light:** an aqua-mist background (`#E8F3F5` → `#F6FAFB`) with two large, heavily blurred colour fields behind frosted-glass panels (white at 58 %, 22 px backdrop blur). When the system asks for reduced transparency, the glass becomes solid.
-- **Accent:** one deep cyan, `#12C6DE`, used for the playhead (with a faint glow), the primary button (dark ink text), focus rings and the selected row. In light, `#0A7F91` is used for lines and focus and `#086A78` for text.
+- **Type:** monospace first. [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (one Latin-subset variable file, preloaded) for the whole UI; the system sans only for long prose such as descriptions and notes.
+- **Shape:** flat panes butted together and split by 1 px hairlines, square corners (2 to 4 px at most), no shadows on panes, no gradients, blur or glow. A top toolbar and a bottom status bar frame the panes, like a debugger window.
+- **Controls:** small 28 px toolbar buttons with icons and tooltips that include their shortcut, toggle-button groups for speed and layout (arrow keys move the choice), and keycap hints for the main shortcuts. Hints and hover tooltips only appear with a mouse; on touch screens every target is at least 44 px.
+- **Motion:** 120 ms or less, opacity and transform only, and none of it decorative. Playback moves the playhead and grows the bars with transforms; hover states change instantly.
+- **Dark:** ink-teal panes (`#0A1A20`), toolbars and headers one step up (`#0D2128`), hairlines `#1C3A45`, hover `#143039`.
+- **Light:** flat aqua-mist panes (`#F9FCFC`), toolbars `#EEF5F6`, hairlines `#D3E2E6`, no transparency.
+- **Accent:** one cyan, `#12C6DE`, for the playhead, the primary button, focus rings and the selected row and tab. In light, `#0A7F91` is used for lines and focus and `#086A78` for text.
 
-Each span category has its own colour and icon, from a separate palette per theme. In both themes every pair stays distinguishable under protanopia, deuteranopia and tritanopia simulation (minimum OKLab ΔE 11.6 in dark, 8.3 in light), and every colour has at least 3:1 contrast on every surface, the selected row included. Category colours are only used for bars, icons and graph edges. Text uses neutral or semantic colours, which pass WCAG AA on every surface; axe reports no violations in either theme. Errors are also hatched, and every bar has a 4 px radius and a soft top highlight.
+Each span category has its own colour and icon, from a separate palette per theme. In both themes every pair stays distinguishable under protanopia, deuteranopia and tritanopia simulation (minimum OKLab ΔE 11.6 in dark, 8.3 in light), and every colour has at least 3:1 contrast on every surface, the selected row included. Category colours are only used for bars, icons and graph edges. Text uses neutral or semantic colours, which pass WCAG AA on every surface; axe reports no violations in either theme. Errors are also hatched, and bars are flat blocks.
 
 | Category | Means | Dark | Light |
 | --- | --- | --- | --- |
@@ -141,7 +146,7 @@ Each span category has its own colour and icon, from a separate palette per them
 
 | Before | After, dark | After, light |
 | --- | --- | --- |
-| ![v1 timeline, 1440 px](docs/before/timeline-1440.png) | ![Timeline, 1440 px, dark](docs/after/timeline-1440.png) | ![Timeline, 1440 px, light glass](docs/after/timeline-1440-light.png) |
+| ![v1 timeline, 1440 px](docs/before/timeline-1440.png) | ![Timeline, 1440 px, dark](docs/after/timeline-1440.png) | ![Timeline, 1440 px, light](docs/after/timeline-1440-light.png) |
 | | ![Timeline, 768 px, dark](docs/after/timeline-768.png) | ![Timeline, 768 px, light](docs/after/timeline-768-light.png) |
 | ![v1 timeline, 375 px](docs/before/timeline-375.png) | ![Timeline, 375 px, dark](docs/after/timeline-375.png) | ![Timeline, 375 px, light](docs/after/timeline-375-light.png) |
 | ![v1 import, 1440 px](docs/before/import-1440.png) | ![Import with sample schema, 1440 px](docs/after/import-1440.png) | ![Flow graph, 1440 px, light](docs/after/graph-1440-light.png) |

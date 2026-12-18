@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import {
   ArrowLeftRight,
   ChevronFirst,
@@ -11,6 +11,7 @@ import {
   Moon,
   Network,
   Play,
+  Rows2,
   RotateCcw,
   ZoomIn,
   ZoomOut,
@@ -22,7 +23,7 @@ import { clampView, zoomView, type View } from './trace/axis';
 import { SPEEDS, usePlayback } from './hooks/usePlayback';
 import { useMediaQuery, useReducedMotion } from './hooks/useMediaQuery';
 import { useTheme } from './hooks/useTheme';
-import { PlaybackBar } from './components/PlaybackBar';
+import { PlaybackBar, ZoomButtons, type Layout } from './components/PlaybackBar';
 import { Counters } from './components/Counters';
 import { Waterfall } from './components/Waterfall';
 import { Inspector } from './components/Inspector';
@@ -32,8 +33,9 @@ import type { Command } from './components/CommandPalette';
 import { TopBar, type ViewKey } from './components/TopBar';
 import { TraceList } from './components/TraceList';
 import { ToastProvider, useToast } from './components/Toasts';
-import { Kbd, MOD } from './components/Kbd';
-import { Segmented } from './components/ui';
+import { Kbd } from './components/Kbd';
+import { PaneHeader } from './components/ui';
+import { StatusBar } from './components/StatusBar';
 import { CAT_ICON, CAT_LABEL, CAT_TEXT, CATEGORIES, categoryOf } from './components/kinds';
 
 // Parts that do not depend on the playhead skip re-rendering while a trace plays.
@@ -54,6 +56,27 @@ type Route =
   | { view: 'import' };
 
 const STORAGE_KEY = 'agent-trace-lab:imported';
+const LAYOUT_KEY = 'agent-trace-lab:layout';
+const LAYOUTS: Layout[] = ['waterfall', 'split', 'graph'];
+const LAYOUT_LABEL: Record<Layout, string> = { waterfall: 'timeline only', split: 'timeline and graph', graph: 'graph only' };
+
+/** Phones and tablets stack the panes behind these tabs. */
+type PaneTab = 'timeline' | 'graph' | 'details' | 'runs';
+const PANE_TABS: { key: PaneTab; label: string }[] = [
+  { key: 'timeline', label: 'Timeline' },
+  { key: 'graph', label: 'Graph' },
+  { key: 'details', label: 'Details' },
+  { key: 'runs', label: 'Runs' },
+];
+
+function readLayout(): Layout {
+  try {
+    const v = window.localStorage.getItem(LAYOUT_KEY) as Layout | null;
+    return v && LAYOUTS.includes(v) ? v : 'split';
+  } catch {
+    return 'split';
+  }
+}
 const DEFAULT_COMPARE = { a: 'travel-run-a', b: 'travel-run-b' };
 
 function parseHash(hash: string): Route | null {
@@ -126,13 +149,21 @@ function Shell() {
   const traces = useMemo(() => [...demoTraces, ...imported], [imported]);
   const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash) ?? { view: 'trace', id: demoTraces[0].id });
   const [lastTraceId, setLastTraceId] = useState(route.view === 'trace' ? route.id : demoTraces[0].id);
-  const [layout, setLayout] = useState<'waterfall' | 'graph'>('waterfall');
+  const [layout, setLayout] = useState<Layout>(readLayout);
+  const [paneTab, setPaneTab] = useState<PaneTab>('timeline');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const pendingSpan = useRef<string | undefined>(route.view === 'trace' ? route.span : undefined);
-  const detailsRef = useRef<HTMLElement>(null);
-  const timelineRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(LAYOUT_KEY, layout);
+    } catch {
+      /* storage blocked */
+    }
+  }, [layout]);
+  const cycleLayout = useCallback(() => setLayout((l) => LAYOUTS[(LAYOUTS.indexOf(l) + 1) % LAYOUTS.length]), []);
 
   const navigate = useCallback((r: Route) => {
     setRoute(r);
@@ -216,13 +247,10 @@ function Shell() {
       setSelectedId(id);
       const hash = routeToHash({ view: 'trace', id: trace.id, span: id });
       if (window.location.hash !== hash) window.history.replaceState(null, '', hash);
-      if (!isWide && opts.reveal) {
-        requestAnimationFrame(() =>
-          detailsRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' }),
-        );
-      }
+      // Phones: a tap on a span opens its details pane
+      if (!isWide && opts.reveal) setPaneTab('details');
     },
-    [isWide, reducedMotion, trace.id],
+    [isWide, trace.id],
   );
 
   const revealSpanInView = useCallback(
@@ -322,7 +350,13 @@ function Shell() {
     });
   }, [imported, trace.id, navigate, toast]);
 
-  const openTrace = useCallback((id: string) => navigate({ view: 'trace', id }), [navigate]);
+  const openTrace = useCallback(
+    (id: string) => {
+      navigate({ view: 'trace', id });
+      setPaneTab('timeline');
+    },
+    [navigate],
+  );
   const openImport = useCallback(() => goView('import'), [goView]);
   const openPalette = useCallback(() => setPaletteOpen(true), []);
   const openShortcuts = useCallback(() => setShortcutsOpen(true), []);
@@ -348,7 +382,7 @@ function Shell() {
   if (shortcutsOpen && !shortcutsUsed) setShortcutsUsed(true);
 
   // ---- Keyboard ----
-  const h = { playback, moveSelection, zoomIn, zoomOut, fit, cycleSpeed, goView, toggleTheme, selectSpan, trace, selectedId, routeView: route.view };
+  const h = { playback, moveSelection, zoomIn, zoomOut, fit, cycleSpeed, goView, toggleTheme, selectSpan, trace, selectedId, routeView: route.view, isWide, cycleLayout };
   const handlers = useRef(h);
   handlers.current = h;
 
@@ -393,7 +427,7 @@ function Shell() {
         '=': () => c.zoomIn(),
         '-': () => c.zoomOut(),
         '0': () => c.fit(),
-        g: () => setLayout((l) => (l === 'waterfall' ? 'graph' : 'waterfall')),
+        g: () => (c.isWide ? c.cycleLayout() : setPaneTab((t) => (t === 'graph' ? 'timeline' : 'graph'))),
         Escape: () => {
           if (root) c.selectSpan(root.id);
         },
@@ -456,17 +490,19 @@ function Shell() {
       { id: 'z-in', group: 'View', label: 'Zoom in around the playhead', shortcut: ['+'], icon: ic(<ZoomIn size={15} />), run: zoomIn },
       { id: 'z-out', group: 'View', label: 'Zoom out', shortcut: ['−'], icon: ic(<ZoomOut size={15} />), run: zoomOut },
       { id: 'z-fit', group: 'View', label: 'Fit the whole run', shortcut: ['0'], icon: ic(<Maximize2 size={15} />), run: fit },
-      {
-        id: 'l-toggle',
+      ...LAYOUTS.map((l) => ({
+        id: `l-${l}`,
         group: 'View',
-        label: layout === 'waterfall' ? 'Show the flow graph' : 'Show the timeline',
+        label: `Layout: ${LAYOUT_LABEL[l]}`,
+        detail: layout === l ? 'current' : undefined,
         shortcut: ['G'],
-        icon: ic(<Network size={15} />),
+        icon: ic(l === 'waterfall' ? <ListTree size={15} /> : l === 'split' ? <Rows2 size={15} /> : <Network size={15} />),
         run: () => {
           goView('trace');
-          setLayout((l) => (l === 'waterfall' ? 'graph' : 'waterfall'));
+          setLayout(l);
+          setPaneTab(l === 'graph' ? 'graph' : 'timeline');
         },
-      },
+      })),
       {
         id: 'theme',
         group: 'View',
@@ -505,6 +541,7 @@ function Shell() {
     ];
   }, [paletteOpen, goView, playback, zoomIn, zoomOut, fit, layout, theme, toggleTheme, traces, rows, navigate, route.view, trace.id, selectSpan, revealSpanInView]);
 
+
   // ---- Layout pieces ----
   const recorded = relativeTime(trace.startedAt);
   const categoryCounts = useMemo(() => {
@@ -513,45 +550,36 @@ function Shell() {
     return m;
   }, [trace]);
   const isImported = imported.some((t) => t.id === trace.id);
+  const selectedSpan = trace.spans.find((s) => s.id === selectedId) ?? null;
+  const onBarSelect = useCallback((id: string) => selectSpan(id, { reveal: true }), [selectSpan]);
 
   const timelineHeader = (
-    <div className="px-4 pt-4 pb-3 sm:px-5 sm:pt-5">
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-3">
-        <span className="rounded-[5px] bg-brand-soft px-1.5 font-mono text-[11px] leading-[18px] text-brand-text">{trace.task}</span>
+    <div className="border-b border-line px-3 py-2.5 lg:px-4">
+      {!isWide && (
+        <p className="mb-1.5 flex items-center gap-1.5 text-2xs text-fg-2">
+          <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 bg-warn" />
+          Recorded demo traces · no live model calls
+        </p>
+      )}
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs text-fg-3">
+        <span className="rounded-xs bg-brand-soft px-1 leading-4 text-brand-text">{trace.task}</span>
         {recorded && <span>Recorded {recorded}</span>}
         {isImported && (
           <>
             <span aria-hidden="true">·</span>
-            <button type="button" onClick={() => removeImported(trace.id)} className="text-danger underline-offset-2 hover:underline">
+            <button
+              type="button"
+              onClick={() => removeImported(trace.id)}
+              className="inline-flex min-h-11 items-center text-danger underline-offset-2 hover:underline lg:min-h-0"
+            >
               Remove import
             </button>
           </>
         )}
       </p>
-      <div className="mt-1.5 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <h1 className="text-xl font-semibold tracking-[-0.02em] text-balance text-fg">{trace.title}</h1>
-        <Segmented
-          label="Layout"
-          value={layout}
-          onChange={setLayout}
-          options={[
-            { value: 'waterfall', label: 'Timeline' },
-            {
-              value: 'graph',
-              label: (
-                <>
-                  Graph
-                  <span className="hidden sm:inline">
-                    <Kbd>G</Kbd>
-                  </span>
-                </>
-              ),
-            },
-          ]}
-        />
-      </div>
-      {trace.description && <p className="mt-1 max-w-[72ch] text-sm text-fg-2">{trace.description}</p>}
-      <dl className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 font-mono text-[11.5px]">
+      <h1 className="mt-1 text-lg font-semibold text-balance text-fg">{trace.title}</h1>
+      {trace.description && <p className="prose-sans mt-0.5 max-w-[80ch] text-sm text-fg-2">{trace.description}</p>}
+      <dl className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-2xs">
         {[
           ['agent', trace.agent.name],
           ['model', trace.agent.model],
@@ -567,153 +595,133 @@ function Shell() {
     </div>
   );
 
-  const legend = (
-    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 px-4 py-2.5 text-xs text-fg-2 sm:px-5">
-      {CATEGORIES.filter((cat) => categoryCounts.has(cat)).map((cat) => {
-        const Icon = CAT_ICON[cat];
-        return (
-          <span key={cat} className="flex items-center gap-1">
-            <Icon size={12} className={CAT_TEXT[cat]} aria-hidden="true" />
-            {CAT_LABEL[cat]}
-            <span className="font-mono text-fg-3">{categoryCounts.get(cat)}</span>
-          </span>
-        );
-      })}
-      <span className="ml-auto hidden items-center gap-1.5 text-fg-3 md:flex">
-        <Kbd>j</Kbd>
-        <Kbd>k</Kbd> span
-        <span className="mx-1" />
-        <Kbd>↵</Kbd> seek
-        <span className="mx-1" />
-        <Kbd>{MOD}</Kbd>
-        <Kbd>K</Kbd> search
+  const legendItems = CATEGORIES.filter((cat) => categoryCounts.has(cat)).map((cat) => {
+    const Icon = CAT_ICON[cat];
+    return (
+      <span key={cat} className="flex items-center gap-1">
+        <Icon size={11} className={CAT_TEXT[cat]} aria-hidden="true" />
+        {CAT_LABEL[cat]}
+        <span className="text-fg-3">{categoryCounts.get(cat)}</span>
       </span>
+    );
+  });
+
+  const minimap = (
+    <div className="border-b border-line px-3 py-2">
+      <Minimap
+        rows={rows}
+        duration={duration}
+        time={playback.time}
+        view={view}
+        onView={(v) => {
+          playback.pause();
+          setView(v);
+        }}
+      />
     </div>
   );
 
-  const selectedSpan = trace.spans.find((s) => s.id === selectedId) ?? null;
+  const waterfall = (
+    <Waterfall
+      trace={trace}
+      rows={rows}
+      duration={duration}
+      time={playback.time}
+      view={view}
+      selectedId={selectedId}
+      onSelect={onBarSelect}
+      onSeek={playback.seek}
+      onScrub={playback.pause}
+    />
+  );
 
-  const timeline = (
-    <section aria-label="Timeline" className={`panel ${isWide ? 'flex h-full min-h-0 flex-col overflow-hidden' : ''}`}>
+  const graph = (
+    <div className="p-3">
+      <Suspense fallback={<div className="h-48" aria-busy="true" />}>
+        <FlowGraph trace={trace} time={playback.time} selectedId={selectedId} onSelect={onBarSelect} />
+      </Suspense>
+      <p className="prose-sans mt-2 text-xs text-fg-3">Columns run left to right in time; stacked nodes ran in parallel.</p>
+    </div>
+  );
+
+  const graphPane = (
+    <section aria-labelledby="graph-title" className="flex h-full min-h-0 flex-col bg-surface">
+      <PaneHeader id="graph-title" title="Flow graph" />
+      <div data-scroller className="scroll-thin min-h-0 flex-1 overflow-auto">
+        {graph}
+      </div>
+    </section>
+  );
+
+  const waterfallScroller = (
+    <div data-scroller className="scroll-thin h-full min-h-0 flex-1 overflow-y-auto">
+      {waterfall}
+    </div>
+  );
+
+  const playbackBar = (compact: boolean) => (
+    <PlaybackBar
+      playback={playback}
+      duration={duration}
+      compact={compact}
+      zoomed={zoomed}
+      onZoomIn={zoomIn}
+      onZoomOut={zoomOut}
+      onFit={fit}
+      layout={compact ? undefined : layout}
+      onLayout={compact ? undefined : setLayout}
+    />
+  );
+
+  // ---- Wide screens: run list | timeline (+ graph) | details, every divider resizable ----
+  const center = (
+    <section aria-label="Timeline" className="flex h-full min-h-0 flex-col bg-surface">
       {timelineHeader}
-      <div className="card mx-2 sm:mx-3">
-        <PlaybackBar
-          playback={playback}
-          duration={duration}
-          zoomed={zoomed}
-          onZoomIn={zoomIn}
-          onZoomOut={zoomOut}
-          onFit={fit}
-        />
+      {playbackBar(false)}
+      {minimap}
+      <div className="flex h-7 shrink-0 items-center gap-3 border-b border-line px-3 text-2xs text-fg-2">
+        {legendItems}
+        <span className="ml-auto hidden items-center gap-1.5 text-fg-3 fine:flex">
+          <Kbd>j</Kbd>
+          <Kbd>k</Kbd> span
+          <span className="mx-0.5" />
+          <Kbd>↵</Kbd> seek
+          <span className="mx-0.5" />
+          <Kbd>G</Kbd> layout
+        </span>
       </div>
-      <div className="px-2 pt-2 sm:px-3">
-        <Counters trace={trace} time={playback.time} />
-      </div>
-      <div className="px-2 pt-2 sm:px-3">
-        <Minimap
-          rows={rows}
-          duration={duration}
-          time={playback.time}
-          view={view}
-          onView={(v) => {
-            playback.pause();
-            setView(v);
-          }}
-        />
-      </div>
-      {legend}
-      <div
-        ref={timelineRef}
-        className={`card mx-2 mb-2 scroll-mt-2 sm:mx-3 sm:mb-3 ${isWide ? 'scroll-thin min-h-0 flex-1 overflow-y-auto' : 'overflow-clip'}`}
-      >
-        {layout === 'waterfall' ? (
-          <Waterfall
-            trace={trace}
-            rows={rows}
-            duration={duration}
-            time={playback.time}
-            view={view}
-            selectedId={selectedId}
-            onSelect={(id) => selectSpan(id, { reveal: true })}
-            onSeek={playback.seek}
-            onScrub={playback.pause}
+      <div className="flex min-h-0 flex-1 flex-col">
+        {layout === 'waterfall' && waterfallScroller}
+        {layout === 'graph' && graphPane}
+        {layout === 'split' && (
+          <SplitPane
+            side="end"
+            direction="column"
+            sized={graphPane}
+            rest={waterfallScroller}
+            storageKey="agent-trace-lab:graph-height"
+            initial={230}
+            min={110}
+            max={640}
+            minRest={130}
+            label="Resize the flow graph"
           />
-        ) : (
-          <div className="p-4">
-            <Suspense fallback={<div className="h-64" aria-busy="true" />}>
-              <FlowGraph trace={trace} time={playback.time} selectedId={selectedId} onSelect={(id) => selectSpan(id, { reveal: true })} />
-            </Suspense>
-            <p className="mt-2 text-xs text-fg-3">Columns run left to right in time; stacked nodes ran in parallel.</p>
-          </div>
         )}
       </div>
     </section>
   );
 
   const details = (
-    <aside
-      ref={detailsRef}
-      aria-label="Span details"
-      className={`panel scroll-mt-2 ${isWide ? 'scroll-thin h-full overflow-y-auto' : 'overflow-clip'}`}
-    >
-      <div className="glass sticky top-0 z-10 flex h-11 items-center justify-between rounded-t-[14px] border-b border-line bg-sticky px-4">
-        <h2 className="text-xs font-medium text-fg-2">Span details</h2>
-        {!isWide && (
-          <button
-            type="button"
-            onClick={() => timelineRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' })}
-            className="h-11 rounded-md px-2 text-xs text-fg-2 hover:bg-surface-3 hover:text-fg sm:h-9"
-          >
-            Back to timeline ↑
-          </button>
-        )}
+    <aside aria-labelledby="details-title" className="flex h-full min-h-0 flex-col bg-surface">
+      <PaneHeader id="details-title" title="Span details" />
+      <div data-scroller className="scroll-thin min-h-0 flex-1 overflow-y-auto">
+        <MemoInspector trace={trace} span={selectedSpan} onSelect={inspectSpan} onJump={jumpTo} />
       </div>
-      <MemoInspector trace={trace} span={selectedSpan} onSelect={inspectSpan} onJump={jumpTo} />
     </aside>
   );
 
-  const mobileTracePicker = (
-    <div className="panel px-3 py-3">
-      <label className="block">
-        <span className="mb-1 block text-xs text-fg-3">Trace</span>
-        <select
-          value={trace.id}
-          onChange={(e) => navigate({ view: 'trace', id: e.target.value })}
-          className="h-11 w-full rounded-lg border border-line-strong bg-surface-2 px-2.5 text-sm text-fg"
-        >
-          <optgroup label="Recorded runs">
-            {demoTraces.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.title}
-              </option>
-            ))}
-          </optgroup>
-          {imported.length > 0 && (
-            <optgroup label="Imported">
-              {imported.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.title}
-                </option>
-              ))}
-            </optgroup>
-          )}
-        </select>
-      </label>
-    </div>
-  );
-
-  const content =
-    route.view === 'trace' ? (
-      isWide ? (
-        <SplitPane left={timeline} right={details} storageKey="agent-trace-lab:inspector-width" rightLabel="span details" initial={380} />
-      ) : (
-        <>
-          {mobileTracePicker}
-          {timeline}
-          {details}
-        </>
-      )
-    ) : (
+  const routeContent =
+    route.view === 'trace' ? null : (
       <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}>
         {route.view === 'compare' ? (
           <DiffView
@@ -729,10 +737,144 @@ function Shell() {
       </Suspense>
     );
 
+  const traceList = (
+    <MemoTraceList
+      demo={demoTraces}
+      imported={imported}
+      currentId={route.view === 'trace' ? trace.id : ''}
+      onOpen={openTrace}
+      onRemove={removeImported}
+      onImport={openImport}
+    />
+  );
+
+  const wide = (
+    <div className="flex min-h-0 flex-1">
+      <SplitPane
+        side="start"
+        sized={<div className="h-full bg-surface">{traceList}</div>}
+        restMainId="main"
+        rest={
+          <>
+            {route.view === 'trace' ? (
+              <div className="flex h-full">
+                <SplitPane
+                  side="end"
+                  sized={details}
+                  rest={center}
+                  storageKey="agent-trace-lab:inspector-width"
+                  initial={360}
+                  min={280}
+                  max={640}
+                  minRest={440}
+                  label="Resize the span details"
+                />
+              </div>
+            ) : (
+              <div data-scroller className="scroll-thin h-full overflow-y-auto bg-surface">
+                {routeContent}
+              </div>
+            )}
+          </>
+        }
+        storageKey="agent-trace-lab:runs-width"
+        initial={232}
+        min={180}
+        max={400}
+        minRest={640}
+        label="Resize the run list"
+      />
+    </div>
+  );
+
+  // ---- Phones and tablets: one pane at a time behind a tab switcher ----
+  const onTabKey = (e: ReactKeyboardEvent<HTMLButtonElement>, i: number) => {
+    const move = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!move) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const next = PANE_TABS[(i + move + PANE_TABS.length) % PANE_TABS.length];
+    setPaneTab(next.key);
+    document.getElementById(`tab-${next.key}`)?.focus();
+  };
+
+  const paneTabs = (
+    <div role="tablist" aria-label="Panes" className="flex h-[45px] shrink-0 border-b border-line bg-surface-2">
+      {PANE_TABS.map((t, i) => {
+        const on = paneTab === t.key;
+        return (
+          <button
+            key={t.key}
+            id={`tab-${t.key}`}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            aria-controls={on ? `pane-${t.key}` : undefined}
+            tabIndex={on ? 0 : -1}
+            onClick={() => setPaneTab(t.key)}
+            onKeyDown={(e) => onTabKey(e, i)}
+            className={`flex-1 text-xs focus-visible:-outline-offset-2 ${
+              on ? 'bg-surface text-fg shadow-[inset_0_-2px_0_var(--brand-line)]' : 'text-fg-2 active:bg-surface-3'
+            }`}
+          >
+            {t.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const narrowTrace = (
+    <div role="tabpanel" id={`pane-${paneTab}`} aria-labelledby={`tab-${paneTab}`} className="flex min-h-0 flex-1 flex-col">
+      {(paneTab === 'timeline' || paneTab === 'graph') && playbackBar(true)}
+      <div data-scroller className="min-h-0 flex-1 overflow-y-auto">
+        {paneTab !== 'timeline' && <h1 className="sr-only">{trace.title}</h1>}
+        {paneTab === 'timeline' && (
+          <section aria-label="Timeline">
+            {timelineHeader}
+            <Counters trace={trace} time={playback.time} />
+            {minimap}
+            <div className="flex items-center gap-3 border-b border-line pl-3 text-2xs text-fg-2">
+              <span className="flex min-w-0 flex-1 flex-wrap gap-x-3 gap-y-0.5 py-1.5">{legendItems}</span>
+              <ZoomButtons zoomed={zoomed} onZoomIn={zoomIn} onZoomOut={zoomOut} onFit={fit} />
+            </div>
+            {waterfall}
+          </section>
+        )}
+        {paneTab === 'graph' && <section aria-label="Flow graph">{graph}</section>}
+        {paneTab === 'details' && (
+          <aside aria-label="Span details">
+            <MemoInspector trace={trace} span={selectedSpan} onSelect={inspectSpan} onJump={jumpTo} />
+          </aside>
+        )}
+        {paneTab === 'runs' && traceList}
+      </div>
+    </div>
+  );
+
+  const narrow = (
+    <>
+      <main id="main" tabIndex={-1} className="flex min-h-0 flex-1 flex-col bg-surface focus:outline-none">
+        {route.view === 'trace' ? (
+          <>
+            {paneTabs}
+            {narrowTrace}
+          </>
+        ) : (
+          <div data-scroller className="min-h-0 flex-1 overflow-y-auto">
+            {routeContent}
+          </div>
+        )}
+      </main>
+    </>
+  );
+
   return (
-    <div className={isWide ? 'flex h-dvh flex-col gap-2.5 overflow-hidden p-2.5' : 'flex min-h-dvh flex-col gap-2 p-2'}>
-      <div className="backdrop" aria-hidden="true" />
-      <a href="#main" className="sr-only z-50 rounded-md bg-fg px-3 py-2 text-bg focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
+    <div className="flex h-dvh flex-col overflow-hidden">
+      <a
+        href="#main"
+        className="sr-only z-50 bg-fg px-3 py-2 text-bg focus:not-sr-only focus:fixed focus:top-1 focus:left-1"
+      >
         Skip to content
       </a>
       <MemoTopBar
@@ -744,45 +886,12 @@ function Shell() {
         onPalette={openPalette}
         onShortcuts={openShortcuts}
       />
-      <div className={isWide ? 'flex min-h-0 flex-1 gap-2.5' : 'contents'}>
-        {isWide && (
-          <div className="panel w-60 shrink-0 overflow-hidden">
-            <MemoTraceList
-              demo={demoTraces}
-              imported={imported}
-              currentId={route.view === 'trace' ? trace.id : ''}
-              onOpen={openTrace}
-              onRemove={removeImported}
-              onImport={openImport}
-            />
-          </div>
-        )}
-        <main
-          id="main"
-          tabIndex={-1}
-          className={
-            isWide
-              ? `flex min-h-0 min-w-0 flex-1 flex-col ${route.view === 'trace' ? '' : 'panel scroll-thin overflow-y-auto'}`
-              : `flex flex-col gap-2 ${route.view === 'trace' ? '' : 'panel overflow-hidden'}`
-          }
-        >
-          {content}
-        </main>
-      </div>
-      {!isWide && (
-        <footer className="space-y-1 px-3 pt-2 pb-4 text-xs leading-5 text-fg-3">
-          <p>Fictional traces. Built with AI-assisted engineering (Claude Code).</p>
-          <p>
-            <a className="text-fg-2 underline-offset-2 hover:underline" href="https://github.com/muzz56/agent-trace-lab">
-              Source
-            </a>
-            {' · '}
-            <a className="text-fg-2 underline-offset-2 hover:underline" href="https://muzz56.github.io/portfolio/">
-              Portfolio
-            </a>
-          </p>
-        </footer>
-      )}
+      {isWide ? wide : narrow}
+      <StatusBar
+        run={route.view === 'trace' ? { trace, time: playback.time, duration, playing: playback.playing, speed: playback.speed } : null}
+        onShortcuts={openShortcuts}
+        onPalette={openPalette}
+      />
       <Suspense fallback={null}>
         {paletteUsed && <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={commands} />}
         {shortcutsUsed && <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />}

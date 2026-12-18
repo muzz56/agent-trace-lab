@@ -91,16 +91,16 @@ export function CommandPalette({ open, onClose, commands }: Props) {
   });
 
   return (
-    <div className="anim-fade fixed inset-0 z-40 bg-black/45 p-3 pt-[12vh] sm:p-6 sm:pt-[14vh]" onMouseDown={onClose}>
+    <div className="anim-fade fixed inset-0 z-40 bg-black/50 p-2 pt-[10vh] sm:p-6 sm:pt-[12vh]" onMouseDown={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
         onMouseDown={(e) => e.stopPropagation()}
-        className="anim-pop mx-auto flex max-h-[70vh] w-full max-w-[600px] flex-col overflow-hidden rounded-[14px] bg-pop shadow-pop glass"
+        className="anim-pop mx-auto flex max-h-[70vh] w-full max-w-[600px] flex-col overflow-hidden rounded-sm bg-pop shadow-pop"
       >
-        <div className="flex items-center gap-2.5 border-b border-line px-3.5">
-          <Search size={16} className="shrink-0 text-fg-3" aria-hidden="true" />
+        <div className="flex items-center gap-2.5 border-b border-line px-3">
+          <Search size={14} className="shrink-0 text-fg-3" aria-hidden="true" />
           <input
             ref={inputRef}
             value={query}
@@ -128,19 +128,19 @@ export function CommandPalette({ open, onClose, commands }: Props) {
             aria-activedescendant={results[active] ? `${listId}-${active}` : undefined}
             aria-autocomplete="list"
             placeholder="Search spans, traces and actions…"
-            className="h-12 min-w-0 flex-1 bg-transparent text-[15px] text-fg outline-none placeholder:text-fg-3 focus-visible:outline-none"
+            className="h-11 min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-3 focus-visible:outline-none"
           />
           <Kbd>Esc</Kbd>
         </div>
-        <div ref={listRef} id={listId} role="listbox" aria-label="Commands" className="scroll-thin overflow-y-auto p-1.5">
+        <div ref={listRef} id={listId} role="listbox" aria-label="Commands" className="scroll-thin overflow-y-auto py-1">
           {results.length === 0 && (
-            <p className="px-3 py-8 text-center text-sm text-fg-3">
-              Nothing matches “{query}”. Try a tool name like <span className="font-mono text-fg-2">search_flights</span>.
+            <p className="prose-sans px-3 py-8 text-center text-sm text-fg-3">
+              Nothing matches “{query}”. Try a tool name like <span className="font-mono text-xs text-fg-2">search_flights</span>.
             </p>
           )}
           {groups.map((g) => (
             <div key={g.name} role="group" aria-label={g.name} className="mb-1">
-              <div className="px-2.5 pt-2 pb-1 text-2xs font-medium text-fg-3">{g.name}</div>
+              <div className="label px-3 pt-2 pb-1">{g.name}</div>
               {g.items.map(({ cmd, index }) => (
                 <div
                   key={cmd.id}
@@ -150,16 +150,16 @@ export function CommandPalette({ open, onClose, commands }: Props) {
                   aria-selected={index === active}
                   onMouseMove={() => setActive(index)}
                   onClick={() => runAt(index)}
-                  className={`flex min-h-10 cursor-pointer items-center gap-3 rounded-md px-2.5 py-1.5 text-sm sm:min-h-9 ${
-                    index === active ? 'bg-selected text-fg' : 'text-fg-2'
+                  className={`flex min-h-11 cursor-pointer items-center gap-3 px-3 py-1 text-xs sm:min-h-8 ${
+                    index === active ? 'bg-selected text-fg shadow-[inset_2px_0_0_var(--brand-line)]' : 'text-fg-2'
                   }`}
                 >
                   <span className="grid w-4 shrink-0 place-items-center text-fg-3" aria-hidden="true">
                     {cmd.icon}
                   </span>
                   <span className="min-w-0 flex-1 truncate">
-                    <span className={cmd.group === 'Spans' ? 'font-mono text-[12.5px]' : ''}>{cmd.label}</span>
-                    {cmd.detail && <span className="ml-2 text-xs text-fg-3">{cmd.detail}</span>}
+                    <span>{cmd.label}</span>
+                    {cmd.detail && <span className="ml-2 text-2xs text-fg-3">{cmd.detail}</span>}
                   </span>
                   {cmd.shortcut && (
                     <span className="hidden shrink-0 gap-1 sm:flex">
@@ -173,7 +173,7 @@ export function CommandPalette({ open, onClose, commands }: Props) {
             </div>
           ))}
         </div>
-        <div className="hidden items-center gap-4 border-t border-line px-3.5 py-2 text-2xs text-fg-3 sm:flex">
+        <div className="hidden items-center gap-4 border-t border-line bg-surface-2 px-3 py-1.5 text-2xs text-fg-3 sm:flex">
           <span className="flex items-center gap-1.5">
             <Kbd>↑</Kbd>
             <Kbd>↓</Kbd> move

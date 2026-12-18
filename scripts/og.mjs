@@ -7,11 +7,10 @@ import { execFileSync } from 'node:child_process';
 
 const font = (pkg, file) =>
   readFileSync(new URL(`../node_modules/@fontsource-variable/${pkg}/files/${file}`, import.meta.url)).toString('base64');
-const sans = font('geist', 'geist-latin-wght-normal.woff2');
-const mono = font('geist-mono', 'geist-mono-latin-wght-normal.woff2');
+const mono = font('jetbrains-mono', 'jetbrains-mono-latin-wght-normal.woff2');
 
 const mark = (size) => `
-<svg width="${size}" height="${size}" viewBox="0 0 24 24"><rect x="0.75" y="0.75" width="22.5" height="22.5" rx="5.25" fill="#12c6de"/><rect x="4.5" y="5.5" width="9" height="3" rx="1.5" fill="#031418"/><rect x="8" y="10.5" width="11.5" height="3" rx="1.5" fill="#031418"/><rect x="6" y="15.5" width="5.5" height="3" rx="1.5" fill="#031418"/><rect x="14.75" y="3" width="2" height="18" rx="1" fill="#06141a"/></svg>`;
+<svg width="${size}" height="${size}" viewBox="0 0 24 24"><rect x="0.75" y="0.75" width="22.5" height="22.5" rx="2" fill="#12c6de"/><rect x="4.5" y="5.5" width="9" height="3" fill="#031418"/><rect x="8" y="10.5" width="11.5" height="3" fill="#031418"/><rect x="6" y="15.5" width="5.5" height="3" fill="#031418"/><rect x="14.75" y="3" width="2" height="18" fill="#06141a"/></svg>`;
 
 const rows = [
   ['trip-planner', 0, 100, '#748994', 0.5, ''],
@@ -25,31 +24,30 @@ const rows = [
 ];
 
 const css = `
-@font-face{font-family:G;src:url(data:font/woff2;base64,${sans}) format('woff2');font-weight:100 900}
-@font-face{font-family:GM;src:url(data:font/woff2;base64,${mono}) format('woff2');font-weight:100 900}
+@font-face{font-family:GM;src:url(data:font/woff2;base64,${mono}) format('woff2');font-weight:100 800}
 *{box-sizing:border-box;margin:0}
-body{background:linear-gradient(160deg,#06141a,#0a1c23);color:#e4f0f2;font-family:G;-webkit-font-smoothing:antialiased}
+body{background:#06141a;color:#e4f0f2;font-family:GM;-webkit-font-smoothing:antialiased;font-variant-ligatures:none}
 `;
 
 const og = `<!doctype html><html><head><style>${css}
 .wrap{width:1200px;height:630px;display:grid;grid-template-columns:420px 1fr}
 .left{padding:64px 40px 56px 64px;display:flex;flex-direction:column}
-.brand{display:flex;gap:14px;align-items:center;font-size:24px;font-weight:600;letter-spacing:-.02em}
+.brand{display:flex;gap:14px;align-items:center;font-size:22px;font-weight:600}
 .brand span{color:#8fabb3}
-h1{margin-top:64px;font-size:50px;line-height:1.06;font-weight:650;letter-spacing:-.035em}
-p{margin-top:20px;font-size:20px;line-height:1.45;color:#a6bfc5}
+h1{margin-top:64px;font-size:42px;line-height:1.12;font-weight:700;letter-spacing:-.02em}
+p{margin-top:20px;font:20px/1.45 -apple-system,system-ui,sans-serif;color:#a6bfc5}
 .foot{margin-top:auto;font-family:GM;font-size:15px;color:#8fabb3}
-.panel{margin:56px 56px 56px 0;border-radius:14px;background:#0d2129;overflow:hidden;position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 24px 48px -16px rgba(0,0,0,.7)}
-.ruler{height:40px;border-bottom:1px solid #1c3a45;position:relative;margin-left:186px;margin-right:20px}
+.panel{margin:56px 56px 56px 0;border-radius:2px;background:#0a1a20;border:1px solid #1c3a45;overflow:hidden;position:relative}
+.ruler{height:40px;background:#0d2128;border-bottom:1px solid #1c3a45;position:relative;margin-left:186px;margin-right:20px}
 .tick{position:absolute;bottom:0;width:1px;height:10px;background:#8fabb3}
 .tick b{position:absolute;bottom:12px;left:5px;font:500 12px GM;color:#8fabb3}
 .row{height:52px;display:flex;align-items:center;border-bottom:1px solid #16303a;padding-left:20px}
 .name{width:166px;font:500 15px GM;color:#e4f0f2;white-space:nowrap;overflow:hidden}
 .track{position:relative;flex:1;height:100%;margin-right:20px}
-.bar{position:absolute;top:19px;height:14px;border-radius:4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.bar{position:absolute;top:20px;height:12px;border-radius:1px}
 .hatch{background-image:repeating-linear-gradient(-45deg,transparent 0 3px,rgba(0,0,0,.28) 3px 6px)}
 .lab{position:absolute;top:17px;font:500 12px GM;color:#8fabb3;white-space:nowrap}
-.ph{position:absolute;top:0;bottom:0;width:2px;background:#12c6de;box-shadow:0 0 10px #12c6de;left:calc(186px + (100% - 206px) * .62)}
+.ph{position:absolute;top:0;bottom:0;width:1px;background:#12c6de;left:calc(186px + (100% - 206px) * .62)}
 </style></head><body><div class="wrap">
 <div class="left">
   <div class="brand">${mark(34)}<div>Agent Trace <span>Lab</span></div></div>

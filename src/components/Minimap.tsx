@@ -17,7 +17,7 @@ type Drag =
   | { mode: 'left' | 'right' }
   | { mode: 'brush'; from: number; startX: number };
 
-const H = 40;
+const H = 32;
 
 /**
  * Overview of the whole run. The bright window is the part shown in the timeline:
@@ -27,8 +27,8 @@ export function Minimap({ rows, duration, time, view, onView }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const pct = (t: number) => (t / duration) * 100;
-  const rowH = Math.max(1.5, Math.min(4, (H - 8) / Math.max(1, rows.length)));
-  const gap = rows.length > 1 ? (H - 8 - rowH * rows.length) / (rows.length - 1) : 0;
+  const rowH = Math.max(1.5, Math.min(4, (H - 6) / Math.max(1, rows.length)));
+  const gap = rows.length > 1 ? (H - 6 - rowH * rows.length) / (rows.length - 1) : 0;
   const isFull = view.start <= 0 && view.end >= duration;
 
   const toMs = (clientX: number) => {
@@ -83,11 +83,11 @@ export function Minimap({ rows, duration, time, view, onView }: Props) {
         {rows.map((r, i) => (
           <span
             key={r.span.id}
-            className="absolute rounded-full"
+            className="absolute"
             style={{
               left: `${pct(r.span.startMs)}%`,
               width: `max(2px, ${pct(r.span.durationMs)}%)`,
-              top: 4 + i * (rowH + gap),
+              top: 3 + i * (rowH + gap),
               height: rowH,
               background: CAT_VAR[categoryOf(r.span)],
               opacity: r.span.startMs > time ? 0.35 : 0.9,
@@ -104,7 +104,7 @@ export function Minimap({ rows, duration, time, view, onView }: Props) {
         <span
           data-part="window"
           className={`absolute inset-y-0 border-x ${
-            isFull ? 'border-transparent' : 'cursor-grab rounded-[3px] border-brand-line bg-brand-soft active:cursor-grabbing'
+            isFull ? 'border-transparent' : 'cursor-grab border-brand-line bg-brand-soft active:cursor-grabbing'
           }`}
           style={{ left: `${pct(view.start)}%`, width: `${pct(view.end - view.start)}%` }}
         >

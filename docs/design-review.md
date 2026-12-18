@@ -1,5 +1,7 @@
 # Design review: Agent Trace Lab
 
+> Historical. This review led to the second version. The current look, a flat, monospace, pane-based debugger, is described under Design in the [README](../README.md#design); `docs/after/` holds screenshots of it.
+
 Checked against the shared design bar, using the first version at 375 px and 1440 px (screenshots in `docs/before/`).
 
 ## The 10 biggest problems in v1

@@ -10,8 +10,8 @@ interface Props {
   onSelect: (id: string) => void;
 }
 
-const NODE_W = 168;
-const NODE_H = 50;
+const NODE_W = 172;
+const NODE_H = 44;
 const COL_GAP = 52;
 const ROW_GAP = 14;
 const PAD = 16;
@@ -106,7 +106,7 @@ export function FlowGraph({ trace, time, selectedId, onSelect }: Props) {
           const selected = span.id === selectedId;
           const progress =
             phase === 'pending' ? 0 : phase === 'done' ? 1 : (time - span.startMs) / Math.max(1, span.durationMs);
-          const label = span.name.length > 20 ? `${span.name.slice(0, 19)}…` : span.name;
+          const label = span.name.length > 21 ? `${span.name.slice(0, 20)}…` : span.name;
           const sub = `${KIND_LABEL[span.kind]} · ${formatMs(span.durationMs)}${
             span.status === 'error' ? ' · error' : span.status === 'blocked' ? ' · blocked' : ''
           }${(span.attempt ?? 1) > 1 ? ` · try ${span.attempt}` : ''}`;
@@ -127,19 +127,19 @@ export function FlowGraph({ trace, time, selectedId, onSelect }: Props) {
                 className="frame"
                 width={NODE_W}
                 height={NODE_H}
-                rx={8}
-                fill={selected ? 'var(--selected)' : 'var(--surface-3)'}
+                rx={2}
+                fill={selected ? 'var(--selected)' : 'var(--surface-2)'}
                 stroke={selected ? 'var(--brand-line)' : 'var(--line-strong)'}
                 strokeWidth={selected ? 1.5 : 1}
                 strokeDasharray={phase === 'pending' ? '5 4' : undefined}
               />
-              <rect x={0} y={0} width={3} height={NODE_H} rx={1.5} fill={color} />
-              <rect x={3} y={NODE_H - 3} width={(NODE_W - 4) * progress} height={2} fill={color} opacity={0.8} />
+              <rect x={0.5} y={0.5} width={3} height={NODE_H - 1} fill={color} />
+              <rect x={3.5} y={NODE_H - 2.5} width={(NODE_W - 4) * progress} height={2} fill={color} opacity={0.85} />
               <text>
-                <tspan x={14} y={21} fill="var(--fg)" fontSize={12} fontFamily="var(--font-mono)">
+                <tspan x={12} y={19} fill="var(--fg)" fontSize={11.5} fontFamily="var(--font-mono)">
                   {label}
                 </tspan>{' '}
-                <tspan x={14} y={37} fill="var(--fg-3)" fontSize={10.5} fontFamily="var(--font-sans)">
+                <tspan x={12} y={34} fill="var(--fg-3)" fontSize={10} fontFamily="var(--font-mono)">
                   {sub}
                 </tspan>
               </text>

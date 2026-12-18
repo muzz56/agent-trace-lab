@@ -26,7 +26,7 @@ function firstPaint(): Plugin {
           }
         }
         const fonts = Object.keys(bundle)
-          .filter((f) => /geist-(mono-)?latin-wght-normal-[\w-]+\.woff2$/.test(f))
+          .filter((f) => /jetbrains-mono-latin-wght-normal-[\w-]+\.woff2$/.test(f))
           .map((f) => `<link rel="preload" href="${base}${f}" as="font" type="font/woff2" crossorigin>`)
           .join('\n    ');
         // A deep link to a lazy route fetches its chunks alongside the main bundle, not after it.
@@ -39,7 +39,10 @@ function firstPaint(): Plugin {
         const map = Object.fromEntries(
           Object.entries(routes).map(([k, v]) => [k, v.filter(Boolean).map((f) => base + f)]),
         );
-        const preload = `<script>(function(m,h){for(var k in m)if(h.indexOf(k)===0)m[k].forEach(function(u){var l=document.createElement('link');l.rel='modulepreload';l.href=u;document.head.appendChild(l)})})(${JSON.stringify(map)},location.hash)</script>`;
+        // Wide screens open the timeline with the flow graph beside it, so fetch that chunk early too.
+        const graph = chunkFor('FlowGraph');
+        if (graph) map['#wide'] = [base + graph];
+        const preload = `<script>(function(m,h){var k0=h.indexOf('#/compare')===0||h.indexOf('#/import')===0?null:'#wide';if(k0&&innerWidth<1024)k0=null;for(var k in m)if((k0&&k===k0)||(k!=='#wide'&&h.indexOf(k)===0))m[k].forEach(function(u){var l=document.createElement('link');l.rel='modulepreload';l.href=u;document.head.appendChild(l)})})(${JSON.stringify(map)},location.hash)</script>`;
         return out.replace('<meta charset="UTF-8" />', (m) => `${m}\n    ${fonts}\n    ${preload}`);
       },
     },
