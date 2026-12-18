@@ -29,7 +29,18 @@ function firstPaint(): Plugin {
           .filter((f) => /geist-(mono-)?latin-wght-normal-[\w-]+\.woff2$/.test(f))
           .map((f) => `<link rel="preload" href="${base}${f}" as="font" type="font/woff2" crossorigin>`)
           .join('\n    ');
-        return out.replace('<meta charset="UTF-8" />', (m) => `${m}\n    ${fonts}`);
+        // A deep link to a lazy route fetches its chunks alongside the main bundle, not after it.
+        const chunkFor = (name: string) =>
+          Object.keys(bundle).find((f) => new RegExp(`^assets/${name}-[\\w-]+\\.js$`).test(f));
+        const routes: Record<string, (string | undefined)[]> = {
+          '#/compare': [chunkFor('DiffView')],
+          '#/import': [chunkFor('ImportPanel'), chunkFor('schema')],
+        };
+        const map = Object.fromEntries(
+          Object.entries(routes).map(([k, v]) => [k, v.filter(Boolean).map((f) => base + f)]),
+        );
+        const preload = `<script>(function(m,h){for(var k in m)if(h.indexOf(k)===0)m[k].forEach(function(u){var l=document.createElement('link');l.rel='modulepreload';l.href=u;document.head.appendChild(l)})})(${JSON.stringify(map)},location.hash)</script>`;
+        return out.replace('<meta charset="UTF-8" />', (m) => `${m}\n    ${fonts}\n    ${preload}`);
       },
     },
   };
