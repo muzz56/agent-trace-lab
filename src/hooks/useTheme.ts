@@ -4,9 +4,9 @@ export type Theme = 'dark' | 'light';
 const KEY = 'agent-trace-lab:theme';
 
 function initial(): Theme {
-  const attr = document.documentElement.dataset.theme;
-  if (attr === 'light' || attr === 'dark') return attr;
-  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  // Set before first paint by the inline script in index.html. With no saved choice it is dark,
+  // whatever the system prefers.
+  return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
 }
 
 export function useTheme() {
