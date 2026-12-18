@@ -172,7 +172,7 @@ export function DiffView({ traces, aId, bId, onChange, onOpen }: Props) {
                 <button
                   type="button"
                   onClick={() => onOpen(traceId, span.id)}
-                  className="flex min-w-0 items-center gap-1.5 rounded text-left hover:underline"
+                  className="flex min-h-11 min-w-0 items-center gap-1.5 rounded text-left hover:underline sm:min-h-6"
                   title="Open this span in the timeline"
                 >
                   <Icon size={13} className={`shrink-0 ${CAT_TEXT[cat]}`} aria-hidden="true" />

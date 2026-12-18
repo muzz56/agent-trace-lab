@@ -12,6 +12,13 @@ describe('fixtures', () => {
     }
   });
 
+  it('the app copy of each fixture matches what the schema produces', () => {
+    rawFixtures.forEach((raw, i) => {
+      const r = validateTrace(raw);
+      expect(r.ok && r.trace).toEqual(demoTraces[i]);
+    });
+  });
+
   it('every span sits inside its trace and has a row', () => {
     for (const t of demoTraces) {
       expect(buildRows(t)).toHaveLength(t.spans.length);

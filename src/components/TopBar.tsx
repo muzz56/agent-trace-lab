@@ -44,7 +44,7 @@ export function TopBar({ view, onView, hrefFor, theme, onTheme, onPalette, onSho
               onView(t.key);
             }}
             aria-current={on ? 'page' : undefined}
-            className={`relative flex items-center gap-2 rounded-lg px-3 text-sm transition-colors ${mobile ? 'h-10 flex-1 justify-center' : 'h-8'} ${
+            className={`relative flex items-center gap-2 rounded-lg px-3 text-sm transition-colors ${mobile ? 'h-11 flex-1 justify-center' : 'h-8'} ${
               on ? 'bg-surface-3 font-medium text-fg shadow-[var(--card-shadow)]' : 'text-fg-2 hover:bg-surface-3/60 hover:text-fg'
             }`}
           >
@@ -69,7 +69,7 @@ export function TopBar({ view, onView, hrefFor, theme, onTheme, onPalette, onSho
             e.preventDefault();
             onView('trace');
           }}
-          className="mr-2 rounded"
+          className="mr-2 flex h-11 items-center rounded md:h-8"
           aria-label="Agent Trace Lab, timeline"
         >
           <Wordmark />

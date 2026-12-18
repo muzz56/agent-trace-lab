@@ -68,9 +68,11 @@ export function SplitPane({ left, right, storageKey, initial = 420, min = 320, m
         onKeyDown={onKey}
         className="group relative w-2.5 shrink-0 cursor-col-resize focus-visible:outline-none"
       >
+        {/* 24px hit area over the 10px gutter */}
+        <span aria-hidden="true" className="absolute inset-y-0 -right-[7px] -left-[7px] z-20" />
         <span
-          className={`absolute top-1/2 left-1/2 h-10 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full transition-[background-color,height] ${
-            dragging ? 'h-16 bg-brand-line' : 'bg-transparent group-hover:bg-line-strong group-focus-visible:h-16 group-focus-visible:bg-brand-line'
+          className={`absolute top-1/2 left-1/2 h-10 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full transition-[background-color,scale] ${
+            dragging ? 'scale-y-160 bg-brand-line' : 'bg-transparent group-hover:bg-line-strong group-focus-visible:scale-y-160 group-focus-visible:bg-brand-line'
           }`}
         />
       </div>

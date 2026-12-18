@@ -5,6 +5,7 @@ import { ticks as computeTicks, type View } from '../trace/axis';
 import { useWidth } from '../hooks/useWidth';
 import { CAT_BG, CAT_ICON, CAT_TEXT, KIND_LABEL, categoryOf, statusText } from './kinds';
 import { Ruler } from './Ruler';
+import { PlayheadLine } from './ui';
 
 interface Props {
   trace: Trace;
@@ -72,7 +73,7 @@ export function Waterfall({ trace, rows, duration, time, view, selectedId, onSel
             .map((t) => (
               <span key={t.t} className="absolute inset-y-0 w-px bg-[var(--grid)]" style={{ left: `${pct(t.t)}%` }} />
             ))}
-          {playheadIn && <span className="playhead absolute inset-y-0 z-[1] w-px" style={{ left: `${pct(time)}%` }} />}
+          {playheadIn && <PlayheadLine pct={pct(time)} className="z-[1]" />}
         </div>
 
         <ol ref={listRef} aria-label={`Spans in ${trace.title}`} className="relative">
@@ -162,9 +163,18 @@ export function Waterfall({ trace, rows, duration, time, view, selectedId, onSel
                         className={`bar absolute top-1/2 h-3.5 -translate-y-1/2 transition-shadow duration-200 ${CAT_BG[cat]} ${hatched ? 'hatch' : ''} ${
                           s.kind === 'agent' ? 'opacity-50' : ''
                         } ${selected ? 'glow ring-1 ring-fg/80' : ''}`}
-                        style={{ left: `${left}%`, width: `max(3px, ${width * shown}%)` }}
-                      >
-                        {phase === 'running' && <span className="playhead absolute inset-y-[-3px] right-0 w-0.5 rounded" />}
+                        style={{
+                          left: `${left}%`,
+                          width: `max(3px, ${width}%)`,
+                          // Grows with transform only while the playhead crosses it
+                          transform: shown < 1 ? `scaleX(${shown})` : undefined,
+                          transformOrigin: 'left center',
+                        }}
+                      />
+                    )}
+                    {phase === 'running' && (
+                      <span className="pointer-events-none absolute inset-y-0" style={{ left: `${left}%`, width: `${width}%`, transform: `translateX(${shown * 100}%)` }}>
+                        <span className="playhead absolute top-1/2 left-0 h-5 w-0.5 -translate-y-1/2 rounded" />
                       </span>
                     )}
                     <span
@@ -182,7 +192,7 @@ export function Waterfall({ trace, rows, duration, time, view, selectedId, onSel
                       {s.kind === 'agent' || (labelPos === 'inside' && shown < 0.5) ? '' : formatMs(s.durationMs)}
                     </span>
                     {/* mobile playhead */}
-                    {playheadIn && <span className="playhead absolute inset-y-0 w-px sm:hidden" style={{ left: `${pct(time)}%` }} />}
+                    {playheadIn && <PlayheadLine pct={pct(time)} className="sm:hidden" />}
                   </span>
                   <span className="sr-only">, {descr}</span>
                 </button>

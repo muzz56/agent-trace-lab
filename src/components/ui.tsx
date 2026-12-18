@@ -48,7 +48,7 @@ export function Segmented<T extends string | number>({
             aria-checked={on}
             title={o.title}
             onClick={() => onChange(o.value)}
-            className={`flex h-10 min-w-10 flex-1 items-center justify-center gap-1.5 rounded-[7px] px-2 text-sm whitespace-nowrap transition-colors sm:h-7 sm:min-w-0 ${
+            className={`flex h-11 min-w-11 flex-1 items-center justify-center gap-1.5 rounded-[7px] px-2 text-sm whitespace-nowrap transition-colors sm:h-7 sm:min-w-0 ${
               on ? 'bg-surface-3 text-fg shadow-[var(--card-shadow)] ring-1 ring-line-strong' : 'text-fg-2 hover:text-fg'
             }`}
           >
@@ -61,3 +61,15 @@ export function Segmented<T extends string | number>({
 }
 
 export const Divider = () => <span aria-hidden="true" className="mx-1 hidden h-5 w-px bg-line sm:block" />;
+
+/**
+ * A vertical playhead line at `pct` % across its container (which must clip overflow).
+ * It moves with transform only, so playback never triggers layout or counts as a layout shift.
+ */
+export function PlayheadLine({ pct, className = '' }: { pct: number; className?: string }) {
+  return (
+    <span aria-hidden="true" className={`pointer-events-none absolute inset-0 ${className}`} style={{ transform: `translateX(${pct}%)` }}>
+      <span className="playhead absolute inset-y-0 left-0 w-px" />
+    </span>
+  );
+}

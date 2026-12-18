@@ -120,6 +120,16 @@
   --blur: blur(22px) saturate(1.4);
 }
 
+/* Phones: the glass keeps its tint but skips the backdrop blur, which is expensive to scroll */
+@media (max-width: 767px) {
+  [data-theme="light"] {
+    --surface: rgb(255 255 255 / 0.66);
+    --sticky: rgb(247 251 252 / 0.94);
+    --pop: rgb(255 255 255 / 0.96);
+    --blur: none;
+  }
+}
+
 /* Solid fallbacks when the system asks for less transparency */
 @media (prefers-reduced-transparency: reduce) {
   [data-theme="light"] {
@@ -200,7 +210,7 @@
 
 html {
   min-height: 100%;
-  background: linear-gradient(160deg, var(--bg) 0%, var(--bg-2) 100%) fixed var(--bg);
+  background: linear-gradient(160deg, var(--bg) 0%, var(--bg-2) 100%) var(--bg);
 }
 
 body {
@@ -306,7 +316,7 @@ kbd,
   content: "";
   position: absolute;
   border-radius: 9999px;
-  filter: blur(60px);
+  /* Already soft radial gradients: no filter, so nothing is re-blurred while scrolling */
 }
 
 .backdrop::before {

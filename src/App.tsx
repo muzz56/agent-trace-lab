@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowLeftRight,
   ChevronFirst,
@@ -16,7 +16,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { demoTraces } from './fixtures';
-import { TraceSchema, type Trace } from './trace/schema';
+import type { Trace } from './trace/schema';
 import { buildRows, eventTimes, formatMs, relativeTime, spanEnd, traceDuration } from './trace/metrics';
 import { clampView, zoomView, type View } from './trace/axis';
 import { SPEEDS, usePlayback } from './hooks/usePlayback';
@@ -25,20 +25,28 @@ import { useTheme } from './hooks/useTheme';
 import { PlaybackBar } from './components/PlaybackBar';
 import { Counters } from './components/Counters';
 import { Waterfall } from './components/Waterfall';
-import { FlowGraph } from './components/FlowGraph';
 import { Inspector } from './components/Inspector';
-import { DiffView } from './components/DiffView';
-import { ImportPanel } from './components/ImportPanel';
 import { Minimap } from './components/Minimap';
 import { SplitPane } from './components/SplitPane';
-import { CommandPalette, type Command } from './components/CommandPalette';
-import { ShortcutsDialog } from './components/ShortcutsDialog';
+import type { Command } from './components/CommandPalette';
 import { TopBar, type ViewKey } from './components/TopBar';
 import { TraceList } from './components/TraceList';
 import { ToastProvider, useToast } from './components/Toasts';
 import { Kbd, MOD } from './components/Kbd';
 import { Segmented } from './components/ui';
 import { CAT_ICON, CAT_LABEL, CAT_TEXT, CATEGORIES, categoryOf } from './components/kinds';
+
+// Parts that do not depend on the playhead skip re-rendering while a trace plays.
+const MemoTopBar = memo(TopBar);
+const MemoTraceList = memo(TraceList);
+const MemoInspector = memo(Inspector);
+
+// Views and dialogs that are not needed for the first paint load on demand.
+const FlowGraph = lazy(() => import('./components/FlowGraph').then((m) => ({ default: m.FlowGraph })));
+const DiffView = lazy(() => import('./components/DiffView').then((m) => ({ default: m.DiffView })));
+const ImportPanel = lazy(() => import('./components/ImportPanel').then((m) => ({ default: m.ImportPanel })));
+const CommandPalette = lazy(() => import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette })));
+const ShortcutsDialog = lazy(() => import('./components/ShortcutsDialog').then((m) => ({ default: m.ShortcutsDialog })));
 
 type Route =
   | { view: 'trace'; id: string; span?: string }
@@ -62,17 +70,24 @@ function routeToHash(r: Route): string {
   return '#/import';
 }
 
-function loadImported(): Trace[] {
+function readImported(): unknown[] {
   try {
     const list = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '[]');
-    if (!Array.isArray(list)) return [];
-    return list.flatMap((item) => {
-      const r = TraceSchema.safeParse(item);
-      return r.success ? [r.data] : [];
-    });
+    return Array.isArray(list) ? list : [];
   } catch {
     return [];
   }
+}
+
+/** Saved imports are re-checked with the schema, which is only downloaded when there are any. */
+async function loadImported(): Promise<Trace[]> {
+  const list = readImported();
+  if (list.length === 0) return [];
+  const { TraceSchema } = await import('./trace/schema');
+  return list.flatMap((item) => {
+    const r = TraceSchema.safeParse(item);
+    return r.success ? [r.data] : [];
+  });
 }
 
 function saveImported(list: Trace[]) {
@@ -100,7 +115,14 @@ function Shell() {
   const reducedMotion = useReducedMotion();
   const isWide = useMediaQuery('(min-width: 1024px)');
 
-  const [imported, setImported] = useState<Trace[]>(loadImported);
+  const [imported, setImported] = useState<Trace[]>([]);
+  useEffect(() => {
+    let live = true;
+    void loadImported().then((list) => live && list.length > 0 && setImported(list));
+    return () => {
+      live = false;
+    };
+  }, []);
   const traces = useMemo(() => [...demoTraces, ...imported], [imported]);
   const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash) ?? { view: 'trace', id: demoTraces[0].id });
   const [lastTraceId, setLastTraceId] = useState(route.view === 'trace' ? route.id : demoTraces[0].id);
@@ -175,10 +197,17 @@ function Shell() {
   restartRef.current = playback.restart;
   useEffect(() => {
     if (autoplayed.current || route.view !== 'trace' || reducedMotion) return;
-    const id = window.setTimeout(() => {
+    // Start once the page has settled, so the first paint and fonts are not competing with it.
+    const start = () => {
       autoplayed.current = true;
       restartRef.current();
-    }, 500);
+    };
+    const ric = window.requestIdleCallback;
+    if (ric) {
+      const id = ric(start, { timeout: 1500 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(start, 700);
     return () => window.clearTimeout(id);
   }, [route.view, reducedMotion]);
 
@@ -238,10 +267,13 @@ function Shell() {
     [navigate, trace.id, route],
   );
 
-  const hrefFor = (v: ViewKey) =>
-    routeToHash(
-      v === 'trace' ? { view: 'trace', id: trace.id } : v === 'compare' ? { view: 'compare', ...DEFAULT_COMPARE } : { view: 'import' },
-    );
+  const hrefFor = useCallback(
+    (v: ViewKey) =>
+      routeToHash(
+        v === 'trace' ? { view: 'trace', id: trace.id } : v === 'compare' ? { view: 'compare', ...DEFAULT_COMPARE } : { view: 'import' },
+      ),
+    [trace.id],
+  );
 
   const cycleSpeed = useCallback(
     (dir: 1 | -1) => {
@@ -271,7 +303,7 @@ function Shell() {
     });
   };
 
-  const removeImported = (id: string) => {
+  const removeImported = useCallback((id: string) => {
     const before = imported;
     const gone = imported.find((x) => x.id === id);
     const next = imported.filter((x) => x.id !== id);
@@ -288,7 +320,32 @@ function Shell() {
         },
       },
     });
-  };
+  }, [imported, trace.id, navigate, toast]);
+
+  const openTrace = useCallback((id: string) => navigate({ view: 'trace', id }), [navigate]);
+  const openImport = useCallback(() => goView('import'), [goView]);
+  const openPalette = useCallback(() => setPaletteOpen(true), []);
+  const openShortcuts = useCallback(() => setShortcutsOpen(true), []);
+  const { pause, seek } = playback;
+  const inspectSpan = useCallback(
+    (id: string) => {
+      selectSpan(id);
+      revealSpanInView(id);
+    },
+    [selectSpan, revealSpanInView],
+  );
+  const jumpTo = useCallback(
+    (t: number) => {
+      pause();
+      seek(t);
+    },
+    [pause, seek],
+  );
+  // Dialogs download on first use and then stay mounted so focus is restored on close.
+  const [paletteUsed, setPaletteUsed] = useState(false);
+  const [shortcutsUsed, setShortcutsUsed] = useState(false);
+  if (paletteOpen && !paletteUsed) setPaletteUsed(true);
+  if (shortcutsOpen && !shortcutsUsed) setShortcutsUsed(true);
 
   // ---- Keyboard ----
   const h = { playback, moveSelection, zoomIn, zoomOut, fit, cycleSpeed, goView, toggleTheme, selectSpan, trace, selectedId, routeView: route.view };
@@ -359,6 +416,7 @@ function Shell() {
 
   // ---- Command palette ----
   const commands = useMemo<Command[]>(() => {
+    if (!paletteOpen) return [];
     const ic = (node: ReactNode) => node;
     return [
       { id: 'v-trace', group: 'Go to', label: 'Timeline', shortcut: ['1'], icon: ic(<ListTree size={15} />), run: () => goView('trace') },
@@ -445,7 +503,7 @@ function Shell() {
         };
       }),
     ];
-  }, [goView, playback, zoomIn, zoomOut, fit, layout, theme, toggleTheme, traces, rows, navigate, route.view, trace.id, selectSpan, revealSpanInView]);
+  }, [paletteOpen, goView, playback, zoomIn, zoomOut, fit, layout, theme, toggleTheme, traces, rows, navigate, route.view, trace.id, selectSpan, revealSpanInView]);
 
   // ---- Layout pieces ----
   const recorded = relativeTime(trace.startedAt);
@@ -582,7 +640,9 @@ function Shell() {
           />
         ) : (
           <div className="p-4">
-            <FlowGraph trace={trace} time={playback.time} selectedId={selectedId} onSelect={(id) => selectSpan(id, { reveal: true })} />
+            <Suspense fallback={<div className="h-64" aria-busy="true" />}>
+              <FlowGraph trace={trace} time={playback.time} selectedId={selectedId} onSelect={(id) => selectSpan(id, { reveal: true })} />
+            </Suspense>
             <p className="mt-2 text-xs text-fg-3">Columns run left to right in time; stacked nodes ran in parallel.</p>
           </div>
         )}
@@ -602,24 +662,13 @@ function Shell() {
           <button
             type="button"
             onClick={() => timelineRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' })}
-            className="h-9 rounded-md px-2 text-xs text-fg-2 hover:bg-surface-3 hover:text-fg"
+            className="h-11 rounded-md px-2 text-xs text-fg-2 hover:bg-surface-3 hover:text-fg sm:h-9"
           >
             Back to timeline ↑
           </button>
         )}
       </div>
-      <Inspector
-        trace={trace}
-        span={selectedSpan}
-        onSelect={(id) => {
-          selectSpan(id);
-          revealSpanInView(id);
-        }}
-        onJump={(t) => {
-          playback.pause();
-          playback.seek(t);
-        }}
-      />
+      <MemoInspector trace={trace} span={selectedSpan} onSelect={inspectSpan} onJump={jumpTo} />
     </aside>
   );
 
@@ -664,16 +713,20 @@ function Shell() {
           {details}
         </>
       )
-    ) : route.view === 'compare' ? (
-      <DiffView
-        traces={traces}
-        aId={route.a}
-        bId={route.b}
-        onChange={(a, b) => navigate({ view: 'compare', a, b })}
-        onOpen={(id, span) => navigate({ view: 'trace', id, span })}
-      />
     ) : (
-      <ImportPanel onImport={onImport} existingIds={traces.map((t) => t.id)} />
+      <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}>
+        {route.view === 'compare' ? (
+          <DiffView
+            traces={traces}
+            aId={route.a}
+            bId={route.b}
+            onChange={(a, b) => navigate({ view: 'compare', a, b })}
+            onOpen={(id, span) => navigate({ view: 'trace', id, span })}
+          />
+        ) : (
+          <ImportPanel onImport={onImport} existingIds={traces.map((t) => t.id)} />
+        )}
+      </Suspense>
     );
 
   return (
@@ -682,25 +735,25 @@ function Shell() {
       <a href="#main" className="sr-only z-50 rounded-md bg-fg px-3 py-2 text-bg focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Skip to content
       </a>
-      <TopBar
+      <MemoTopBar
         view={route.view}
         onView={goView}
         hrefFor={hrefFor}
         theme={theme}
         onTheme={toggleTheme}
-        onPalette={() => setPaletteOpen(true)}
-        onShortcuts={() => setShortcutsOpen(true)}
+        onPalette={openPalette}
+        onShortcuts={openShortcuts}
       />
       <div className={isWide ? 'flex min-h-0 flex-1 gap-2.5' : 'contents'}>
         {isWide && (
           <div className="panel w-60 shrink-0 overflow-hidden">
-            <TraceList
+            <MemoTraceList
               demo={demoTraces}
               imported={imported}
               currentId={route.view === 'trace' ? trace.id : ''}
-              onOpen={(id) => navigate({ view: 'trace', id })}
+              onOpen={openTrace}
               onRemove={removeImported}
-              onImport={() => goView('import')}
+              onImport={openImport}
             />
           </div>
         )}
@@ -730,8 +783,10 @@ function Shell() {
           </p>
         </footer>
       )}
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={commands} />
-      <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      <Suspense fallback={null}>
+        {paletteUsed && <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={commands} />}
+        {shortcutsUsed && <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />}
+      </Suspense>
     </div>
   );
 }

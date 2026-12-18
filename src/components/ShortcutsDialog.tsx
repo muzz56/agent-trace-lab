@@ -81,7 +81,7 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="grid h-9 w-9 place-items-center rounded-md text-fg-2 hover:bg-surface-3 hover:text-fg"
+            className="grid h-11 w-11 place-items-center rounded-md text-fg-2 hover:bg-surface-3 hover:text-fg sm:h-9 sm:w-9"
           >
             <X size={16} />
           </button>

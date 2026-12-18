@@ -67,7 +67,7 @@ export function JsonView({ value, label, maxHeightClass = 'max-h-80' }: Props) {
         <button
           type="button"
           onClick={copy}
-          className="flex h-7 items-center gap-1.5 rounded-md px-2 text-2xs text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg"
+          className="flex h-11 items-center gap-1.5 rounded-md px-3 text-2xs text-fg-3 sm:h-7 sm:px-2 transition-colors hover:bg-surface-3 hover:text-fg"
           aria-label={`Copy ${label} as JSON`}
         >
           <Copy size={12} aria-hidden="true" /> Copy

@@ -2,6 +2,7 @@ import { useRef, type PointerEvent } from 'react';
 import type { View } from '../trace/axis';
 import type { Row } from '../trace/metrics';
 import { CAT_VAR, categoryOf } from './kinds';
+import { PlayheadLine } from './ui';
 
 interface Props {
   rows: Row[];
@@ -93,7 +94,7 @@ export function Minimap({ rows, duration, time, view, onView }: Props) {
             }}
           />
         ))}
-        <span className="playhead pointer-events-none absolute inset-y-0 w-px" style={{ left: `${pct(time)}%` }} />
+        <PlayheadLine pct={pct(time)} />
         {!isFull && (
           <>
             <span className="pointer-events-none absolute inset-y-0 left-0 bg-bg/60" style={{ width: `${pct(view.start)}%` }} />
